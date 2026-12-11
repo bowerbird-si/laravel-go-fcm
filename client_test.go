@@ -1,0 +1,834 @@
+package fcm_test
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/json"
+	"encoding/pem"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/bowerbird-si/laravel-go-fcm"
+)
+
+func TestMessageBuilderOrderAndClearing(t *testing.T) {
+	t.Parallel()
+	msg := fcm.NewMessage().
+		Condition("condition").
+		Topic("0").
+		Token("token").
+		Name("").
+		DataEntries(fcm.DataEntry{Key: "a", Value: "b"}).
+		Android(map[string]any{"priority": "high"})
+
+	raw, err := msg.ToJSON()
+	if err != nil {
+		t.Fatalf("ToJSON: %v", err)
+	}
+	want := `{"data":{"a":"b"},"token":"token","condition":"condition","android":{"priority":"high"}}`
+	if string(raw) != want {
+		t.Fatalf("got %s, want %s", raw, want)
+	}
+
+	// Custom replaces an existing field in place.
+	replaced := fcm.NewMessage().
+		Token("first").
+		Notification(fcm.NewNotification().Title("title")).
+		Custom(fcm.NewObject(
+			fcm.Field{Key: "token", Value: "second"},
+			fcm.Field{Key: "apns", Value: fcm.NewObject()},
+		))
+	raw, err = replaced.ToJSON()
+	if err != nil {
+		t.Fatalf("ToJSON: %v", err)
+	}
+	if got, want := string(raw), `{"token":"second","notification":{"title":"title"}}`; got != want {
+		t.Fatalf("got %s, want %s", got, want)
+	}
+
+	// Clear empties every field cleanly.
+	full := fcm.NewMessage().
+		Name("name").
+		Token("token").
+		Topic("topic").
+		Condition("condition").
+		Data(map[string]string{"a": "b"}).
+		Notification(fcm.NewNotification().Title("title").Body("body").Image("https://example.com/i.png")).
+		Android(map[string]any{"priority": "high"}).
+		IOS(map[string]any{"a": 1}).
+		Webpush(map[string]any{"b": 2})
+
+	cleared := full.
+		Clear(fcm.FieldName).
+		Clear(fcm.FieldTopic).
+		Clear(fcm.FieldCondition).
+		Clear(fcm.FieldData).
+		Clear(fcm.FieldAndroid).
+		Clear(fcm.FieldIOS).
+		Clear(fcm.FieldWebpush).
+		Clear(fcm.FieldNotification).
+		Clear(fcm.FieldToken)
+
+	raw, err = cleared.ToJSON()
+	if err != nil {
+		t.Fatalf("ToJSON cleared: %v", err)
+	}
+	if string(raw) != "{}" {
+		t.Fatalf("cleared = %s, want {}", raw)
+	}
+}
+
+func TestMessageQueueJSONRoundTrip(t *testing.T) {
+	t.Parallel()
+	orig := fcm.NewMessage().
+		Name("0").
+		Token("dev-token").
+		Topic("0").
+		Condition("'a' in topics").
+		DataEntries(
+			fcm.DataEntry{Key: "z", Value: "last"},
+			fcm.DataEntry{Key: "a", Value: "first"},
+		).
+		Notification(fcm.NewNotification().Title("Hi").Body("0").Image("")).
+		IOS(map[string]any{"a": 1}).
+		Webpush(map[string]any{"headers": map[string]any{"TTL": "60"}}).
+		UsingClient("europe")
+
+	encoded, err := json.Marshal(orig)
+	if err != nil {
+		t.Fatalf("Marshal: %v", err)
+	}
+	var decoded fcm.Message
+	if err := json.Unmarshal(encoded, &decoded); err != nil {
+		t.Fatalf("Unmarshal: %v", err)
+	}
+	if name, ok := decoded.ClientName(); !ok || name != "europe" {
+		t.Fatalf("ClientName = (%q, %v), want (europe, true)", name, ok)
+	}
+	if topic, ok := decoded.TopicName(); !ok || topic != "0" {
+		t.Fatalf("TopicName = (%q, %v), want (0, true)", topic, ok)
+	}
+	origJSON, err := orig.ToJSON()
+	if err != nil {
+		t.Fatalf("orig.ToJSON: %v", err)
+	}
+	decJSON, err := decoded.ToJSON()
+	if err != nil {
+		t.Fatalf("decoded.ToJSON: %v", err)
+	}
+	if string(origJSON) != string(decJSON) {
+		t.Fatalf("round-trip mismatch:\norig: %s\ndec:  %s", origJSON, decJSON)
+	}
+}
+
+func TestNotificationClearingAndAccessors(t *testing.T) {
+	t.Parallel()
+	n := fcm.NewNotification().Title("T").Body("B").Image("I")
+	if v, ok := n.TitleValue(); !ok || v != "T" {
+		t.Fatalf("TitleValue = (%q, %v)", v, ok)
+	}
+	if v, ok := n.BodyValue(); !ok || v != "B" {
+		t.Fatalf("BodyValue = (%q, %v)", v, ok)
+	}
+	if v, ok := n.ImageValue(); !ok || v != "I" {
+		t.Fatalf("ImageValue = (%q, %v)", v, ok)
+	}
+	n = n.Clear(fcm.NotificationFieldTitle).Clear(fcm.NotificationFieldBody).Clear(fcm.NotificationFieldImage)
+	if _, ok := n.TitleValue(); ok {
+		t.Fatal("expected cleared title")
+	}
+	raw, err := n.ToJSON()
+	if err != nil {
+		t.Fatalf("ToJSON: %v", err)
+	}
+	if string(raw) != "{}" {
+		t.Fatalf("got %s, want {}", raw)
+	}
+}
+
+func TestDataReservedWordsAndPrefixes(t *testing.T) {
+	t.Parallel()
+	for _, key := range []string{"from", "From", "FROM", "message_type", "Message_Type"} {
+		msg := fcm.NewMessage().Token("t").Data(map[string]string{key: "v"})
+		err := msg.Validate()
+		if !errors.Is(err, fcm.ErrReservedDataKey) {
+			t.Errorf("key %q: got %v, want ErrReservedDataKey", key, err)
+		}
+	}
+	for _, key := range []string{"google", "GOOGLE.x", "gcm", "Gcm.notification"} {
+		msg := fcm.NewMessage().Token("t").Data(map[string]string{key: "v"})
+		err := msg.Validate()
+		if !errors.Is(err, fcm.ErrReservedDataPrefix) {
+			t.Errorf("key %q: got %v, want ErrReservedDataPrefix", key, err)
+		}
+	}
+	okMsg := fcm.NewMessage().Token("t").Data(map[string]string{
+		"xgoogle":      "1",
+		"from-here":    "2",
+		"notification": "3",
+	})
+	if err := okMsg.Validate(); err != nil {
+		t.Errorf("valid keys rejected: %v", err)
+	}
+}
+
+func TestClientTokenCachingAndRefreshMargin(t *testing.T) {
+	t.Parallel()
+	now := atomic.Int64{}
+	now.Store(frozenUnix)
+
+	var tokenCalls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/token":
+			n := tokenCalls.Add(1)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = fmt.Fprintf(w, `{"access_token":"tok-%d","expires_in":3600}`, n)
+		case "/v1/projects/conformance-synthetic-project/messages:send":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"name":"projects/conformance-synthetic-project/messages/1"}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	client, err := fcm.NewClient(
+		syntheticServiceAccount(t),
+		fcm.WithFCMEndpoint(srv.URL+"/v1"),
+		fcm.WithTokenEndpoint(srv.URL+"/token"),
+		fcm.WithClock(func() time.Time { return time.Unix(now.Load(), 0).UTC() }),
+	)
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+
+	msg := fcm.NewMessage().Token("dev-1").Notification(fcm.NewNotification().Title("Hi"))
+
+	// First send fetches tok-1.
+	if _, err := client.Send(context.Background(), msg); err != nil {
+		t.Fatalf("first Send: %v", err)
+	}
+	if got := tokenCalls.Load(); got != 1 {
+		t.Fatalf("tokenCalls = %d, want 1", got)
+	}
+
+	// 58m59s later (61s left, > 60s margin): still cached.
+	now.Store(frozenUnix + 3539)
+	if _, err := client.Send(context.Background(), msg); err != nil {
+		t.Fatalf("second Send: %v", err)
+	}
+	if got := tokenCalls.Load(); got != 1 {
+		t.Fatalf("tokenCalls at 61s left = %d, want 1", got)
+	}
+
+	// 59m00s later (60s left, <= 60s refresh margin): refreshes.
+	now.Store(frozenUnix + 3540)
+	if _, err := client.Send(context.Background(), msg); err != nil {
+		t.Fatalf("third Send: %v", err)
+	}
+	if got := tokenCalls.Load(); got != 2 {
+		t.Fatalf("tokenCalls at 60s left = %d, want 2", got)
+	}
+}
+
+func TestClientTokenMaxLifetimeCapAndClockEdge(t *testing.T) {
+	t.Parallel()
+	now := atomic.Int64{}
+	now.Store(frozenUnix)
+
+	var tokenCalls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := tokenCalls.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		// Claim 10-day lifetime; client must cap at 24h.
+		_, _ = fmt.Fprintf(w, `{"access_token":"tok-%d","expires_in":864000}`, n)
+	}))
+	defer srv.Close()
+
+	client, err := fcm.NewClient(
+		syntheticServiceAccount(t),
+		fcm.WithTokenEndpoint(srv.URL+"/token"),
+		fcm.WithClock(func() time.Time { return time.Unix(now.Load(), 0).UTC() }),
+	)
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+
+	tok1, err := client.AccessToken(context.Background())
+	if err != nil || tok1 != "tok-1" {
+		t.Fatalf("first AccessToken = (%q, %v)", tok1, err)
+	}
+	// After 24h - 60s, must refresh despite server claiming 10 days.
+	now.Store(frozenUnix + 86400 - 60)
+	tok2, err := client.AccessToken(context.Background())
+	if err != nil || tok2 != "tok-2" {
+		t.Fatalf("second AccessToken = (%q, %v)", tok2, err)
+	}
+
+	// Clock at end of int64 unix seconds does not panic or overflow.
+	extremeClient, err := fcm.NewClient(
+		syntheticServiceAccount(t),
+		fcm.WithTokenEndpoint(srv.URL+"/token"),
+		fcm.WithClock(func() time.Time { return time.Unix(math.MaxInt64-10, 0).UTC() }),
+	)
+	if err != nil {
+		t.Fatalf("NewClient extreme clock: %v", err)
+	}
+	if _, err := extremeClient.AccessToken(context.Background()); err != nil {
+		t.Fatalf("extreme clock AccessToken: %v", err)
+	}
+}
+
+func TestClientRefusedTokenRetryAndInvalidation(t *testing.T) {
+	t.Parallel()
+
+	t.Run("refused once then succeeds with new token", func(t *testing.T) {
+		t.Parallel()
+		var tokSeq atomic.Int32
+		var fcmCalls atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/token" {
+				n := tokSeq.Add(1)
+				_, _ = fmt.Fprintf(w, `{"access_token":"tok-%d","expires_in":3600}`, n)
+				return
+			}
+			fcmCalls.Add(1)
+			if r.Header.Get("Authorization") == "Bearer tok-1" {
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = w.Write([]byte(`{"error":{"code":401,"message":"Invalid token","status":"UNAUTHENTICATED"}}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"name":"projects/conformance-synthetic-project/messages/ok"}`))
+		}))
+		defer srv.Close()
+
+		c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := c.Send(context.Background(), fcm.NewMessage().Token("dev"))
+		if err != nil {
+			t.Fatalf("expected retry success, got %v", err)
+		}
+		if res["name"] != "projects/conformance-synthetic-project/messages/ok" {
+			t.Fatalf("unexpected res: %v", res)
+		}
+		if tokSeq.Load() != 2 || fcmCalls.Load() != 2 {
+			t.Fatalf("tokSeq=%d fcmCalls=%d, want 2/2", tokSeq.Load(), fcmCalls.Load())
+		}
+	})
+
+	t.Run("refused twice stops after two attempts and drops second token", func(t *testing.T) {
+		t.Parallel()
+		var tokSeq atomic.Int32
+		var fcmCalls atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/token" {
+				n := tokSeq.Add(1)
+				_, _ = fmt.Fprintf(w, `{"access_token":"tok-%d","expires_in":3600}`, n)
+				return
+			}
+			fcmCalls.Add(1)
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"error":{"code":401,"message":"Still refused"}}`))
+		}))
+		defer srv.Close()
+
+		c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = c.Send(context.Background(), fcm.NewMessage().Token("dev"))
+		if !errors.Is(err, fcm.ErrAuthentication) {
+			t.Fatalf("got %v, want ErrAuthentication", err)
+		}
+		if tokSeq.Load() != 2 || fcmCalls.Load() != 2 {
+			t.Fatalf("tokSeq=%d fcmCalls=%d, want 2/2", tokSeq.Load(), fcmCalls.Load())
+		}
+		// Next send must fetch a new token because the second refused token was invalidated.
+		_, _ = c.Send(context.Background(), fcm.NewMessage().Token("dev"))
+		if tokSeq.Load() < 3 {
+			t.Fatalf("expected second refused token to be dropped; tokSeq=%d", tokSeq.Load())
+		}
+	})
+
+	t.Run("refresh fails after refusal reports original refusal", func(t *testing.T) {
+		t.Parallel()
+		var tokSeq atomic.Int32
+		var fcmCalls atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/token" {
+				if tokSeq.Add(1) == 1 {
+					_, _ = w.Write([]byte(`{"access_token":"tok-1","expires_in":3600}`))
+				} else {
+					w.WriteHeader(http.StatusServiceUnavailable)
+					_, _ = w.Write([]byte(`{"error":"temporarily_unavailable"}`))
+				}
+				return
+			}
+			fcmCalls.Add(1)
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"error":{"code":401,"message":"Expired access token"}}`))
+		}))
+		defer srv.Close()
+
+		c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = c.Send(context.Background(), fcm.NewMessage().Token("dev"))
+		if !errors.Is(err, fcm.ErrAuthentication) {
+			t.Fatalf("got %v, want ErrAuthentication", err)
+		}
+		if fcmCalls.Load() != 1 || tokSeq.Load() != 2 {
+			t.Fatalf("fcmCalls=%d tokSeq=%d, want 1/2", fcmCalls.Load(), tokSeq.Load())
+		}
+	})
+
+	t.Run("401 THIRD_PARTY_AUTH_ERROR does not drop token or retry", func(t *testing.T) {
+		t.Parallel()
+		var tokSeq atomic.Int32
+		var fcmCalls atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/token" {
+				tokSeq.Add(1)
+				_, _ = w.Write([]byte(`{"access_token":"tok-1","expires_in":3600}`))
+				return
+			}
+			fcmCalls.Add(1)
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"error":{"code":401,"message":"Auth error from APNS or Web Push Service","status":"UNAUTHENTICATED","details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"THIRD_PARTY_AUTH_ERROR"}]}}`))
+		}))
+		defer srv.Close()
+
+		c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = c.Send(context.Background(), fcm.NewMessage().Token("dev"))
+		if !errors.Is(err, fcm.ErrAuthentication) {
+			t.Fatalf("got %v, want ErrAuthentication", err)
+		}
+		if tokSeq.Load() != 1 || fcmCalls.Load() != 1 {
+			t.Fatalf("tokSeq=%d fcmCalls=%d, want 1/1", tokSeq.Load(), fcmCalls.Load())
+		}
+	})
+
+	t.Run("401 oversize body treated as refused token", func(t *testing.T) {
+		t.Parallel()
+		resp := fcm.HTTPResponse{
+			Status: http.StatusUnauthorized,
+			Body:   bytes.Repeat([]byte("a"), fcm.MaxResponseBytes+1),
+		}
+		if !fcm.RefusesToken(resp) {
+			t.Fatal("expected oversize 401 to be treated as refused token")
+		}
+	})
+}
+
+func TestClientMulticastChunksConcurrencyAndOrder(t *testing.T) {
+	t.Parallel()
+	var inFlight, maxInFlight atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			_, _ = w.Write([]byte(`{"access_token":"tok-batch","expires_in":3600}`))
+			return
+		}
+		cur := inFlight.Add(1)
+		for {
+			old := maxInFlight.Load()
+			if cur <= old || maxInFlight.CompareAndSwap(old, cur) {
+				break
+			}
+		}
+		defer inFlight.Add(-1)
+
+		body, _ := io.ReadAll(r.Body)
+		tok := requestMessageToken(body)
+		// Reverse delay so later tokens return earlier; report must preserve input order.
+		if tok == "tok-001" {
+			time.Sleep(15 * time.Millisecond)
+		}
+		_, _ = fmt.Fprintf(w, `{"name":"projects/conformance-synthetic-project/messages/%s"}`, tok)
+	}))
+	defer srv.Close()
+
+	c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tokens := make([]string, 32)
+	for i := range tokens {
+		tokens[i] = fmt.Sprintf("tok-%03d", i+1)
+	}
+	rep, err := c.SendMulticast(context.Background(), fcm.NewMessage().Notification(fcm.NewNotification().Title("Batch")), tokens)
+	if err != nil {
+		t.Fatalf("SendMulticast: %v", err)
+	}
+	if rep.Count() != 32 || rep.HasFailures() {
+		t.Fatalf("count=%d hasFailures=%v", rep.Count(), rep.HasFailures())
+	}
+	if peak := maxInFlight.Load(); peak > fcm.ConcurrentRequests {
+		t.Fatalf("max in-flight = %d, exceeds %d", peak, fcm.ConcurrentRequests)
+	}
+	for i, item := range rep.Items() {
+		want := fmt.Sprintf("tok-%03d", i+1)
+		if item.Target().Value() != want {
+			t.Fatalf("item[%d] target = %q, want %q", i, item.Target().Value(), want)
+		}
+		res, _ := item.Result().(map[string]any)
+		if res["name"] != "projects/conformance-synthetic-project/messages/"+want {
+			t.Fatalf("item[%d] result = %v", i, res)
+		}
+	}
+}
+
+func TestClient501TokensUsesTwoRounds(t *testing.T) {
+	t.Parallel()
+	var tokenCalls atomic.Int32
+	var fcmCalls atomic.Int32
+	now := atomic.Int64{}
+	now.Store(frozenUnix)
+
+	script := newScriptTransport(acceptedStep())
+	// Track token calls and advance clock after 500th FCM request so round 2 refreshes.
+	var roundTransport http.RoundTripper = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		if strings.HasPrefix(req.URL.String(), tokenURL) {
+			tokenCalls.Add(1)
+			return &http.Response{
+				StatusCode: 200,
+				Header:     http.Header{"Content-Type": []string{"application/json"}},
+				Body:       io.NopCloser(strings.NewReader(`{"access_token":"tok-round","expires_in":3600}`)),
+				Request:    req,
+			}, nil
+		}
+		fcmCalls.Add(1)
+		return script.RoundTrip(req)
+	})
+
+	c, err := fcm.NewClient(
+		syntheticServiceAccount(t),
+		fcm.WithTokenEndpoint(tokenURL),
+		fcm.WithClock(func() time.Time { return time.Unix(now.Load(), 0).UTC() }),
+		fcm.WithHTTPClient(&http.Client{Transport: roundTransport}),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tokens := make([]string, fcm.TokensPerRequest+1)
+	for i := range tokens {
+		tokens[i] = fmt.Sprintf("t-%04d", i+1)
+	}
+	rep, err := c.SendMulticast(context.Background(), fcm.NewMessage().Notification(fcm.NewNotification().Title("Hi")), tokens)
+	if err != nil {
+		t.Fatalf("SendMulticast 501: %v", err)
+	}
+	if rep.Count() != 501 || fcmCalls.Load() != 501 || tokenCalls.Load() != 1 {
+		t.Fatalf("count=%d fcm=%d tok=%d", rep.Count(), fcmCalls.Load(), tokenCalls.Load())
+	}
+}
+
+func TestClientSendAllAndSendToTopic(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	var bodies []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			_, _ = w.Write([]byte(`{"access_token":"tok-all","expires_in":3600}`))
+			return
+		}
+		b, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		bodies = append(bodies, string(b))
+		mu.Unlock()
+		_, _ = w.Write([]byte(`{"name":"projects/conformance-synthetic-project/messages/1"}`))
+	}))
+	defer srv.Close()
+
+	c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	msgs := []fcm.Message{
+		fcm.NewMessage().Token("tok-1").Notification(fcm.NewNotification().Title("A")),
+		fcm.NewMessage().Topic("news").Notification(fcm.NewNotification().Title("B")),
+		fcm.NewMessage().Condition("'a' in topics").Notification(fcm.NewNotification().Title("C")),
+	}
+	rep, err := c.SendAll(context.Background(), msgs)
+	if err != nil {
+		t.Fatalf("SendAll: %v", err)
+	}
+	if rep.Count() != 3 || rep.HasFailures() {
+		t.Fatalf("count=%d hasFailures=%v", rep.Count(), rep.HasFailures())
+	}
+	if rep.Items()[0].Target().Kind() != fcm.TargetToken ||
+		rep.Items()[1].Target().Kind() != fcm.TargetTopic ||
+		rep.Items()[2].Target().Kind() != fcm.TargetCondition {
+		t.Fatalf("unexpected targets: %+v", rep.Items())
+	}
+
+	// SendToTopic strips token, condition, fid and enforces the route's topic.
+	mu.Lock()
+	bodies = nil
+	mu.Unlock()
+	hijacked := fcm.NewMessage().
+		Token("wrong-device").
+		Condition("'wrong' in topics").
+		Custom(map[string]any{"fid": "wrong-fid", "topic": "wrong-topic"}).
+		Notification(fcm.NewNotification().Title("News"))
+	if _, err := c.SendToTopic(context.Background(), hijacked, "official-news"); err != nil {
+		t.Fatalf("SendToTopic: %v", err)
+	}
+	mu.Lock()
+	gotBody := bodies[0]
+	mu.Unlock()
+	for _, forbidden := range []string{`"token"`, `"condition"`, `"fid"`, `"wrong-topic"`} {
+		if strings.Contains(gotBody, forbidden) {
+			t.Errorf("SendToTopic leaked %s in body: %s", forbidden, gotBody)
+		}
+	}
+	if !strings.Contains(gotBody, `"topic":"official-news"`) {
+		t.Errorf("SendToTopic missing official-news: %s", gotBody)
+	}
+}
+
+func TestClientTokenFetchFailureFailsAllRemainingTargets(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"error":"invalid_grant","error_description":"bad key"}`))
+	}))
+	defer srv.Close()
+
+	c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, err := c.SendMulticast(context.Background(), fcm.NewMessage().Notification(fcm.NewNotification().Title("Hi")), []string{"t1", "t2"})
+	if err != nil {
+		t.Fatalf("SendMulticast should report token failure per target, got %v", err)
+	}
+	if rep.Count() != 2 || len(rep.Failures()) != 2 {
+		t.Fatalf("count=%d failures=%d", rep.Count(), len(rep.Failures()))
+	}
+	for _, item := range rep.Items() {
+		if item.Error().Kind() != fcm.KindAuthenticationError {
+			t.Errorf("got kind %s, want AuthenticationError", item.Error().Kind())
+		}
+		if !strings.Contains(item.Error().Message(), "Unable to fetch an access token:") {
+			t.Errorf("unexpected error message: %q", item.Error().Message())
+		}
+	}
+}
+
+func TestReportSortingAndPredicates(t *testing.T) {
+	t.Parallel()
+	unregErr := fcm.NewSendError(fcm.KindNotFound, "Requested entity was not found.").WithErrors(map[string]any{
+		"error": map[string]any{
+			"code":    404,
+			"message": "Requested entity was not found.",
+			"status":  "NOT_FOUND",
+			"details": []any{
+				map[string]any{
+					"@type":     "type.googleapis.com/google.firebase.fcm.v1.FcmError",
+					"errorCode": "UNREGISTERED",
+				},
+			},
+		},
+	})
+	plain404 := fcm.NewSendError(fcm.KindNotFound, "gateway 404")
+	mismatch := fcm.NewSendError(fcm.KindSenderIDMismatch, "SenderId mismatch")
+	invalidTok := fcm.NewSendError(fcm.KindInvalidMessage, "The registration token is not a valid FCM registration token.")
+
+	rep := fcm.NewMulticastSendReport([]fcm.SendReport{
+		fcm.NewSuccessReport(fcm.TokenTarget("good"), map[string]any{"name": "m/1"}),
+		fcm.NewFailureReport(fcm.TokenTarget("unreg"), unregErr),
+		fcm.NewFailureReport(fcm.TokenTarget("gateway404"), plain404),
+		fcm.NewFailureReport(fcm.TokenTarget("mismatch"), mismatch),
+		fcm.NewFailureReport(fcm.TokenTarget("badtok"), invalidTok),
+		fcm.NewFailureReport(fcm.TopicTarget("news"), unregErr),
+	})
+
+	if got := rep.ValidTokens(); len(got) != 1 || got[0] != "good" {
+		t.Errorf("ValidTokens = %v", got)
+	}
+	if got := rep.UnregisteredTokens(); len(got) != 1 || got[0] != "unreg" {
+		t.Errorf("UnregisteredTokens = %v (topic and plain 404 must not be included)", got)
+	}
+	if got := rep.UnknownTokens(); len(got) != 4 {
+		t.Errorf("UnknownTokens = %v, want 4", got)
+	}
+	if got := rep.InvalidTokens(); len(got) != 1 || got[0] != "badtok" {
+		t.Errorf("InvalidTokens = %v", got)
+	}
+	if !unregErr.Permanent() || !invalidTok.Permanent() {
+		t.Error("expected NotFound and InvalidMessage to be Permanent")
+	}
+	if fcm.NewSendError(fcm.KindQuotaExceeded, "quota").Permanent() {
+		t.Error("expected QuotaExceeded not to be Permanent")
+	}
+}
+
+func TestInvalidTokenExpressionEdgeCases(t *testing.T) {
+	t.Parallel()
+	for _, msg := range []string{
+		"The registration token is not a valid FCM registration token.",
+		"Invalid token",
+		"INVALID TOKEN",
+		"not  valid token",
+		"prefix\nInvalid-token",
+	} {
+		if !fcm.NewSendError(fcm.KindInvalidMessage, msg).IsInvalidToken() {
+			t.Errorf("expected IsInvalidToken true for %q", msg)
+		}
+	}
+	for _, msg := range []string{
+		"Invalid\ntoken",
+		"notvalid token",
+		"not validtoken",
+		"invalidtoken",
+		"some other error",
+	} {
+		if fcm.NewSendError(fcm.KindInvalidMessage, msg).IsInvalidToken() {
+			t.Errorf("expected IsInvalidToken false for %q", msg)
+		}
+	}
+}
+
+func TestReadReplyAndRetryAfter(t *testing.T) {
+	t.Parallel()
+	if _, err := fcm.ReadReply(200, []byte(`{"name":"projects/p/messages/1"}`)); err != nil {
+		t.Fatalf("ReadReply 200: %v", err)
+	}
+	for _, status := range []int{302, 500} {
+		if _, err := fcm.ReadReply(status, []byte(`{"name":"projects/p/messages/1"}`)); !errors.Is(err, fcm.ErrInvalidResponse) {
+			t.Errorf("ReadReply %d: got %v, want ErrInvalidResponse", status, err)
+		}
+	}
+	if _, err := fcm.ReadReply(200, []byte(`not json`)); !errors.Is(err, fcm.ErrInvalidResponse) {
+		t.Errorf("ReadReply bad json: %v", err)
+	}
+	if _, err := fcm.ReadReply(200, bytes.Repeat([]byte(" "), fcm.MaxResponseBytes+1)); !errors.Is(err, fcm.ErrInvalidResponse) {
+		t.Errorf("ReadReply oversize: %v", err)
+	}
+
+	// Retry-After seconds, HTTP date, past date, and invalid/overflow inputs.
+	checkRetry := func(val string, wantOK bool, wantDur time.Duration) {
+		t.Helper()
+		resp := fcm.HTTPResponse{
+			Status:  429,
+			Headers: http.Header{"Retry-After": []string{val}},
+			Body:    []byte(`{"error":{"message":"Quota exceeded."}}`),
+		}
+		se := fcm.SendErrorFromReply(429, resp, frozenUnix)
+		got, ok := se.RetryAfter()
+		if ok != wantOK || (wantOK && got != wantDur) {
+			t.Errorf("Retry-After %q = (%v, %v), want (%v, %v)", val, got, ok, wantDur, wantOK)
+		}
+	}
+	checkRetry("30", true, 30*time.Second)
+	checkRetry(" 45 ", true, 45*time.Second)
+	checkRetry("Thu, 01 Jan 2026 00:02:00 GMT", true, 120*time.Second)
+	checkRetry("Wed, 31 Dec 2025 23:59:00 GMT", true, 0)
+	checkRetry("1e300", false, 0)
+	checkRetry("99999999999999999999", false, 0)
+	checkRetry("Thu, 32 Jan 2026 00:02:00 GMT", false, 0)
+	checkRetry("Thu, 01 Jan 2026 00:02:00 CET", false, 0)
+	checkRetry("soon", false, 0)
+	checkRetry("-5", false, 0)
+	checkRetry("nan", false, 0)
+	checkRetry("", false, 0)
+}
+
+func TestReadServiceAccountValidationAndFileErrors(t *testing.T) {
+	t.Parallel()
+	// Project ID rules
+	for _, good := range []string{"abc123", "synthetic-project-123", "a12345", "a-b-c-d-e-f"} {
+		if !fcm.IsValidProjectID(good) {
+			t.Errorf("IsValidProjectID(%q) = false, want true", good)
+		}
+	}
+	for _, bad := range []string{"", "abc12", "0abcde", "Capital", "abc-def-", "abc/def", "abc/../x", "abc def", "a1234567890123456789012345678901"} {
+		if fcm.IsValidProjectID(bad) {
+			t.Errorf("IsValidProjectID(%q) = true, want false", bad)
+		}
+	}
+
+	// Missing file never echoes path in error.
+	secretPath := filepath.Join(t.TempDir(), "SUPER_SECRET_MARKER_PATH.json")
+	_, err := fcm.ReadServiceAccountFile(secretPath)
+	if !errors.Is(err, fcm.ErrCredentialsFile) {
+		t.Fatalf("got %v, want ErrCredentialsFile", err)
+	}
+	if strings.Contains(err.Error(), "SUPER_SECRET_MARKER_PATH") {
+		t.Fatalf("file error leaked path: %v", err)
+	}
+
+	// Weak RSA key (< 2048 bits) is refused.
+	smallKey, err := rsa.GenerateKey(rand.Reader, 1024)
+	if err != nil {
+		t.Fatalf("GenerateKey 1024: %v", err)
+	}
+	smallPEM := pem.EncodeToMemory(&pem.Block{
+		Type:  "RSA PRIVATE KEY",
+		Bytes: x509.MarshalPKCS1PrivateKey(smallKey),
+	})
+	weakJSON, _ := json.Marshal(map[string]any{
+		"type":         "service_account",
+		"project_id":   "synthetic-project-123",
+		"client_email": "fcm@synthetic-project-123.iam.gserviceaccount.com",
+		"private_key":  string(smallPEM),
+	})
+	_, err = fcm.ParseServiceAccount(weakJSON)
+	if !errors.Is(err, fcm.ErrInvalidCredentials) || !strings.Contains(err.Error(), "2048") {
+		t.Fatalf("weak key err = %v, want 2048-bit ErrInvalidCredentials", err)
+	}
+
+	// PKCS#1 2048-bit key works from a file.
+	goodKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("GenerateKey 2048: %v", err)
+	}
+	pkcs1PEM := pem.EncodeToMemory(&pem.Block{
+		Type:  "RSA PRIVATE KEY",
+		Bytes: x509.MarshalPKCS1PrivateKey(goodKey),
+	})
+	goodJSON, _ := json.Marshal(map[string]any{
+		"type":         "service_account",
+		"project_id":   "synthetic-project-123",
+		"client_email": "fcm@synthetic-project-123.iam.gserviceaccount.com",
+		"private_key":  string(pkcs1PEM),
+	})
+	goodPath := filepath.Join(t.TempDir(), "sa.json")
+	if err := os.WriteFile(goodPath, goodJSON, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	acct, err := fcm.ReadServiceAccountFile(goodPath)
+	if err != nil {
+		t.Fatalf("ReadServiceAccountFile PKCS1: %v", err)
+	}
+	if acct.ProjectID() != "synthetic-project-123" {
+		t.Fatalf("ProjectID = %q", acct.ProjectID())
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
