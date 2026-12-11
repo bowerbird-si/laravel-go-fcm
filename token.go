@@ -108,11 +108,12 @@ func (c *tokenCache) get(now uint64) (string, uint64, bool) {
 
 // setIfGen stores token only if no invalidation occurred since expectedGen was
 // observed, preventing an in-flight token exchange from reinstating a refused token.
-func (c *tokenCache) setIfGen(expectedGen uint64, token string, expiresAt uint64) {
+// It returns true when token was stored, or false when the generation changed.
+func (c *tokenCache) setIfGen(expectedGen uint64, token string, expiresAt uint64) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.gen != expectedGen {
-		return
+		return false
 	}
 	if c.entry != nil {
 		clear(c.entry.token)
@@ -121,6 +122,7 @@ func (c *tokenCache) setIfGen(expectedGen uint64, token string, expiresAt uint64
 		token:     []byte(token),
 		expiresAt: expiresAt,
 	}
+	return true
 }
 
 // invalidate bumps the cache generation so in-flight exchanges started before

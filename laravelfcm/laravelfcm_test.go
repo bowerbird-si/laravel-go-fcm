@@ -519,6 +519,18 @@ func TestServiceSendAllMixedSendersPreservesOrderAndProjectIsolation(t *testing.
 	if len(srv.fcmRequests()) != before {
 		t.Fatal("mixed batch with unknown sender sent requests before failing")
 	}
+
+	// Validation failure on a later message in a mixed batch fails before sending anything.
+	_, err = laravelfcm.From(app.Context()).SendAll(app.Context(), []fcm.Message{
+		fcm.NewMessage().Token("ok"),
+		fcm.NewMessage().Token("bad").UsingClient("custom").Data(map[string]string{"from": "reserved"}),
+	})
+	if !errors.Is(err, fcm.ErrReservedDataKey) {
+		t.Fatalf("expected ErrReservedDataKey, got %v", err)
+	}
+	if len(srv.fcmRequests()) != before {
+		t.Fatal("mixed batch with invalid later message sent requests before failing")
+	}
 }
 
 func TestConfigJSONAndDeviceTokensDebugRedaction(t *testing.T) {

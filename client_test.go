@@ -1031,10 +1031,14 @@ func TestLateTokenExchangeCannotReinstateRefusedToken(t *testing.T) {
 	}
 
 	// Goroutine 1 starts an AccessToken exchange that stalls at the token endpoint.
-	doneSlow := make(chan error, 1)
+	type tokResult struct {
+		tok string
+		err error
+	}
+	doneSlow := make(chan tokResult, 1)
 	go func() {
-		_, err := c.AccessToken(context.Background())
-		doneSlow <- err
+		tok, err := c.AccessToken(context.Background())
+		doneSlow <- tokResult{tok: tok, err: err}
 	}()
 	<-slowStarted
 
@@ -1044,11 +1048,12 @@ func TestLateTokenExchangeCannotReinstateRefusedToken(t *testing.T) {
 		t.Fatalf("second send failed: %v", err)
 	}
 
-	// Unblock slow call 1 (returning tok-stale): generation check must prevent it
-	// from overwriting tok-fresh in cache.
+	// Unblock slow call 1 (returning tok-stale): generation check prevents
+	// overwriting tok-fresh AND returns tok-fresh rather than the refused token.
 	close(releaseSlow)
-	if err := <-doneSlow; err != nil {
-		t.Fatalf("slow AccessToken: %v", err)
+	slowRes := <-doneSlow
+	if slowRes.err != nil || slowRes.tok != "tok-fresh" {
+		t.Fatalf("stalled AccessToken = (%q, %v), want tok-fresh", slowRes.tok, slowRes.err)
 	}
 
 	// Subsequent AccessToken must still return tok-fresh, never tok-stale.
@@ -1073,15 +1078,23 @@ func TestRetryAfterStrictDatesRFC850AndPostResponseClock(t *testing.T) {
 			t.Errorf("Retry-After %q = (%v, %v), want (%v, %v)", val, got, ok, wantDur, wantOK)
 		}
 	}
-	// Impossible clock fields and invalid dates rejected.
+	// Impossible clock fields, invalid dates, wrong weekday/zone, and non-digit delays rejected.
 	check("Thu, 01 Jan 2026 99:00:00 GMT", false, 0)
 	check("Thu, 01 Jan 2026 00:60:00 GMT", false, 0)
 	check("Mon, 30 Feb 2026 00:02:00 GMT", false, 0)
 	check("Thu, 01 Jan 2026 00:02:00 GMT extra", false, 0)
-	// Valid RFC 850 and ANSI C HTTP dates supported.
+	check("Friday, 01-Jan-26 00:02:00 GMT", false, 0)
+	check("Thursday, 01-Jan-26 00:02:00 XYZ", false, 0)
+	check("Fri, 01 Jan 2026 00:02:00 GMT", false, 0)
+	check("Fri Jan  1 00:02:00 2026", false, 0)
+	check("1.5", false, 0)
+	check("1e2", false, 0)
+	check("1_000", false, 0)
+	check("0x10", false, 0)
+	check("+30", false, 0)
+	// Valid IMF-fixdate, RFC 850, and ANSI C HTTP dates supported.
 	check("Thursday, 01-Jan-26 00:02:00 GMT", true, 120*time.Second)
 	check("Thu Jan  1 00:02:00 2026", true, 120*time.Second)
-
 	// Delivery computes RetryAfter from post-response clock, not pre-auth clock.
 	now := atomic.Int64{}
 	now.Store(frozenUnix)

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -390,6 +391,51 @@ func TestWithHTTPClientEnforcesLoopbackDirectRouting(t *testing.T) {
 	); !errors.Is(err, fcm.ErrInvalidEndpoint) {
 		t.Fatalf("custom RoundTripper on loopback http: got %v, want ErrInvalidEndpoint", err)
 	}
+
+	// Typed-nil *http.Transport does not panic and falls back safely.
+	var typedNil *http.Transport
+	if _, err := fcm.NewClient(
+		syntheticServiceAccount(t),
+		fcm.WithFCMEndpoint(fcmSrv.URL+"/v1"),
+		fcm.WithTokenEndpoint(fcmSrv.URL+"/token"),
+		fcm.WithHTTPClient(&http.Client{Transport: typedNil}),
+	); err != nil {
+		t.Fatalf("typed-nil *http.Transport failed: %v", err)
+	}
+
+	// For HTTPS endpoints, RegisterProtocol on an injected *http.Transport is preserved.
+	protoCalled := false
+	httpsTransport := &http.Transport{}
+	httpsTransport.RegisterProtocol("https", roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		protoCalled = true
+		if strings.HasPrefix(req.URL.String(), tokenURL) {
+			return &http.Response{
+				StatusCode: 200,
+				Header:     http.Header{"Content-Type": []string{"application/json"}},
+				Body:       io.NopCloser(strings.NewReader(`{"access_token":"tok-proto","expires_in":3600}`)),
+				Request:    req,
+			}, nil
+		}
+		return &http.Response{
+			StatusCode: 200,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{"name":"projects/conformance-synthetic-project/messages/proto"}`)),
+			Request:    req,
+		}, nil
+	}))
+	protoClient, err := fcm.NewClient(
+		syntheticServiceAccount(t),
+		fcm.WithHTTPClient(&http.Client{Transport: httpsTransport}),
+	)
+	if err != nil {
+		t.Fatalf("NewClient RegisterProtocol: %v", err)
+	}
+	if _, err := protoClient.Send(context.Background(), fcm.NewMessage().Token("dev")); err != nil {
+		t.Fatalf("Send via RegisterProtocol: %v", err)
+	}
+	if !protoCalled {
+		t.Fatal("injected *http.Transport RegisterProtocol handler was dropped")
+	}
 }
 
 func TestRedactionCatchesLineSeparatorsAndScientificNumbers(t *testing.T) {
@@ -405,15 +451,57 @@ func TestRedactionCatchesLineSeparatorsAndScientificNumbers(t *testing.T) {
 		t.Fatalf("ErrorsJSON leaked U+2028 escape spelling: %s", seLS.ErrorsJSON())
 	}
 
-	// Scientific notation 1e3 decodes to 1000 in Result()/Errors(); secret "1000" must be caught.
-	if !fcm.QuotesToken(json.RawMessage(`{"n":1e3}`), "1000") {
-		t.Fatal("QuotesToken missed scientific-notation converted number")
+	// Standard json.Marshal escapes '<' as \u003c; secret "u003ctok" must be caught.
+	if !fcm.QuotesToken(map[string]any{"msg": "<tok"}, "u003ctok") {
+		t.Fatal("QuotesToken missed HTML-escaped token spelling")
+	}
+	seHTML := fcm.NewSendError(fcm.KindInvalidMessage, "bad").
+		WithErrors(map[string]any{"msg": "<tok"}).
+		Without("u003ctok")
+	stdHTML, _ := json.Marshal(seHTML.Errors())
+	if strings.Contains(string(stdHTML), "u003ctok") {
+		t.Fatalf("standard json.Marshal(Errors()) leaked HTML-escaped secret: %s", stdHTML)
+	}
+
+	// Scientific notation 1e12 renders as fixed-decimal 1000000000000 in encoding/json.
+	const bigTok = "1000000000000"
+	if !fcm.QuotesToken(json.RawMessage(`{"n":1e12}`), bigTok) {
+		t.Fatal("QuotesToken missed 1e12 fixed-decimal JSON rendering")
 	}
 	seNum := fcm.SendErrorFromReply(400, fcm.HTTPResponse{
 		Status: 400,
-		Body:   []byte(`{"error":{"message":"bad","code":1e3}}`),
-	}, frozenUnix).Without("1000")
-	if strings.Contains(fmt.Sprint(seNum.Errors()), "1000") {
-		t.Fatalf("Errors() leaked numeric secret via scientific notation: %v", seNum.Errors())
+		Body:   []byte(`{"error":{"message":"bad","code":1e12}}`),
+	}, frozenUnix).Without(bigTok)
+	stdNum, _ := json.Marshal(seNum.Errors())
+	if strings.Contains(string(stdNum), bigTok) {
+		t.Fatalf("standard json.Marshal(Errors()) leaked 1e12 numeric secret: %s", stdNum)
+	}
+
+	// Non-empty array echoing bearer token must be rejected by Send/Validate/SendToTopic
+	// (not converted into a successful withheld map) AND must not leak the token.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			_, _ = w.Write([]byte(`{"access_token":"tok-array-secret","expires_in":3600}`))
+			return
+		}
+		_, _ = w.Write([]byte(`["tok-array-secret"]`))
+	}))
+	defer srv.Close()
+	c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, call := range []func() (map[string]any, error){
+		func() (map[string]any, error) { return c.Send(context.Background(), fcm.NewMessage().Token("dev")) },
+		func() (map[string]any, error) { return c.Validate(context.Background(), fcm.NewMessage().Token("dev")) },
+		func() (map[string]any, error) { return c.SendToTopic(context.Background(), fcm.NewMessage(), "news") },
+	} {
+		_, err := call()
+		if !errors.Is(err, fcm.ErrInvalidResponse) {
+			t.Fatalf("token-echoing non-empty array err = %v, want ErrInvalidResponse", err)
+		}
+		if strings.Contains(err.Error(), "tok-array-secret") {
+			t.Fatalf("error leaked echoed token: %v", err)
+		}
 	}
 }

@@ -3,6 +3,7 @@ package fcm
 import (
 	"bytes"
 	"context"
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"io"
@@ -236,9 +237,15 @@ func NewClient(account *ServiceAccount, opts ...ClientOption) (*Client, error) {
 		case nil:
 			cp.Transport = newDefaultTransport()
 		case *http.Transport:
-			cloned := tr.Clone()
-			cloned.Proxy = loopbackBypassProxy(tr.Proxy)
-			cp.Transport = cloned
+			if tr == nil {
+				cp.Transport = newDefaultTransport()
+			} else if loopbackNeeded {
+				cloned := tr.Clone()
+				cloned.Proxy = loopbackBypassProxy(tr.Proxy)
+				cp.Transport = cloned
+			}
+			// For non-loopback HTTPS endpoints, preserve tr verbatim so caller
+			// RegisterProtocol handlers are not dropped by Clone().
 		default:
 			if loopbackNeeded {
 				return nil, &EndpointError{Reason: "a custom http.RoundTripper cannot guarantee direct proxy-free routing for an http loopback endpoint"}
@@ -416,36 +423,49 @@ func (c *Client) SendAll(ctx context.Context, messages []Message) (MulticastSend
 // AccessToken returns a cached OAuth2 access token or exchanges a newly signed
 // JWT assertion at the token endpoint.
 func (c *Client) AccessToken(ctx context.Context) (string, error) {
-	now := c.nowUnix()
-	tok, gen, ok := c.tokens.get(now)
-	if ok {
-		return tok, nil
-	}
+	for attempt := range 2 {
+		now := c.nowUnix()
+		tok, gen, ok := c.tokens.get(now)
+		if ok {
+			return tok, nil
+		}
 
-	assertion, err := signAssertion(c.credentials, c.endpoints.Token(), now)
-	if err != nil {
-		return "", err
-	}
-	formBody := "grant_type=" + formEncode(jwtGrantType) + "&assertion=" + formEncode(assertion)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoints.Token(), strings.NewReader(formBody))
-	if err != nil {
-		return "", &EndpointError{Reason: "it is not a URL"}
-	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Cache-Control", "no-store")
+		assertion, err := signAssertion(c.credentials, c.endpoints.Token(), now)
+		if err != nil {
+			return "", err
+		}
+		formBody := "grant_type=" + formEncode(jwtGrantType) + "&assertion=" + formEncode(assertion)
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoints.Token(), strings.NewReader(formBody))
+		if err != nil {
+			return "", &EndpointError{Reason: "it is not a URL"}
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Cache-Control", "no-store")
 
-	resp, err := c.doBounded(req)
-	if err != nil {
-		failure := ConnectionError(unreachableMessage(err)).Without(assertion)
-		return "", failure
-	}
+		resp, err := c.doBounded(req)
+		if err != nil {
+			failure := ConnectionError(unreachableMessage(err)).Without(assertion)
+			return "", failure
+		}
 
-	token, expiresIn, err := readTokenReply(resp.Status, resp.Body, []string{assertion})
-	if err != nil {
-		return "", err
+		token, expiresIn, err := readTokenReply(resp.Status, resp.Body, []string{assertion})
+		if err != nil {
+			return "", err
+		}
+		if c.tokens.setIfGen(gen, token, saturatingAddUint64(c.nowUnix(), expiresIn)) {
+			return token, nil
+		}
+		// Cache generation changed mid-flight (an invalidation raced with this
+		// exchange). If a newer token is already cached, return it instead of
+		// the potentially refused token; otherwise retry once.
+		if fresh, _, ok := c.tokens.get(c.nowUnix()); ok {
+			return fresh, nil
+		}
+		if attempt == 1 {
+			return token, nil
+		}
 	}
-	c.tokens.setIfGen(gen, token, saturatingAddUint64(c.nowUnix(), expiresIn))
-	return token, nil
+	return "", &ResponseError{Peer: "the token endpoint", Reason: "token cache generation changed during refresh"}
 }
 
 type preparedRequest struct {
@@ -481,6 +501,9 @@ func singleResult(reports []SendReport) (map[string]any, error) {
 	r := reports[0]
 	if r.IsFailure() {
 		return nil, r.Error()
+	}
+	if r.nonObject {
+		return nil, &ResponseError{Peer: "FCM", Reason: "the reply is not a JSON object"}
 	}
 	switch res := r.Result().(type) {
 	case map[string]any:
@@ -578,7 +601,7 @@ func (c *Client) retryAfterRefusedToken(
 	if err != nil {
 		return "", isTransientTokenError(err), nil
 	}
-	if nextToken == token {
+	if subtle.ConstantTimeCompare([]byte(nextToken), []byte(token)) == 1 {
 		c.tokens.invalidate(nextToken)
 		return "", false, nil
 	}
@@ -685,10 +708,12 @@ func settleOutcome(target MessageTarget, out rawOutcome, secrets []string, now u
 		if err != nil {
 			return SendReport{}, err
 		}
+		arr, isArr := result.([]any)
+		nonObj := isArr && len(arr) > 0
 		if quotesTokenValue(result, normalizeSecrets(secrets)) {
-			return newWithheldReport(target), nil
+			return newWithheldReport(target, nonObj), nil
 		}
-		return SendReport{target: target, resultVal: result}, nil
+		return SendReport{target: target, resultVal: result, nonObject: nonObj}, nil
 	}
 
 	failure := SendErrorFromReply(out.resp.Status, out.resp, now).Without(secrets...)
@@ -848,20 +873,20 @@ func isJSONContentType(reply HTTPResponse) bool {
 	return strings.Contains(strings.ToLower(reply.Header("Content-Type")), "json")
 }
 
-// parseRetryAfter parses an RFC 9110 Retry-After value (delay-seconds or
-// IMF-fixdate) relative to nowUnix. Unparseable or overflowing values return
+// parseRetryAfter parses an RFC 9110 Retry-After value (ASCII delay-seconds or
+// HTTP-date) relative to nowUnix. Unparseable or overflowing values return
 // (0, false).
 func parseRetryAfter(raw string, nowUnix uint64) (time.Duration, bool) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
 		return 0, false
 	}
-	if secs, err := strconv.ParseFloat(trimmed, 64); err == nil && !math.IsNaN(secs) && !math.IsInf(secs, 0) && secs >= 0 {
-		maxSecs := float64(math.MaxInt64) / float64(time.Second)
-		if secs >= maxSecs {
+	if isASCIIDigits(trimmed) {
+		secs, err := strconv.ParseUint(trimmed, 10, 64)
+		if err != nil || secs > uint64(math.MaxInt64/int64(time.Second)) {
 			return 0, false
 		}
-		return time.Duration(secs * float64(time.Second)), true
+		return time.Duration(secs) * time.Second, true
 	}
 	then, ok := parseHTTPDate(trimmed)
 	if !ok {
@@ -877,10 +902,44 @@ func parseRetryAfter(raw string, nowUnix uint64) (time.Duration, bool) {
 	return time.Duration(diff) * time.Second, true
 }
 
+func isASCIIDigits(s string) bool {
+	if len(s) == 0 {
+		return false
+	}
+	for i := range len(s) {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// parseHTTPDate strictly parses RFC 9110 HTTP-date formats (IMF-fixdate,
+// obsolete RFC 850, and ANSI C asctime), verifying GMT timezone (where
+// applicable), exact weekday match, and year range 1970..9999.
 func parseHTTPDate(raw string) (uint64, bool) {
-	t, err := http.ParseTime(raw)
-	if err != nil {
-		return 0, false
+	var t time.Time
+	var err error
+	switch {
+	case strings.HasSuffix(raw, " GMT"):
+		if t, err = time.Parse(time.RFC1123, raw); err == nil {
+			if !strings.HasPrefix(raw, t.Weekday().String()[:3]+", ") {
+				return 0, false
+			}
+		} else if t, err = time.Parse(time.RFC850, raw); err == nil {
+			if !strings.HasPrefix(raw, t.Weekday().String()+", ") {
+				return 0, false
+			}
+		} else {
+			return 0, false
+		}
+	default:
+		if t, err = time.Parse(time.ANSIC, raw); err != nil {
+			return 0, false
+		}
+		if !strings.HasPrefix(raw, t.Weekday().String()[:3]+" ") {
+			return 0, false
+		}
 	}
 	t = t.UTC()
 	if t.Year() < 1970 || t.Year() > 9999 {

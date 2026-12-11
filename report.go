@@ -453,7 +453,8 @@ func hush(text, secret string) string {
 }
 
 // spells reports whether text contains secret verbatim or when JSON-encoded
-// (covering escapes such as "\t", "\"", "\\", and Go's "\u2028"/"\u2029").
+// (covering escapes such as "\t", "\"", "\\", HTML escapes "\u003c"/"\u003e"/"\u0026",
+// and Go's "\u2028"/"\u2029").
 func spells(text, secret string) bool {
 	if strings.Contains(text, secret) {
 		return true
@@ -461,7 +462,7 @@ func spells(text, secret string) bool {
 	needsQuoteCheck := false
 	for i := range len(text) {
 		b := text[i]
-		if b == '"' || b == '\\' || b < 0x20 || b >= 0x7f {
+		if b == '"' || b == '\\' || b == '<' || b == '>' || b == '&' || b < 0x20 || b >= 0x7f {
 			needsQuoteCheck = true
 			break
 		}
@@ -469,28 +470,33 @@ func spells(text, secret string) bool {
 	if !needsQuoteCheck {
 		return false
 	}
-	raw, err := marshalCompactNoHTML(text)
-	return err == nil && bytes.Contains(raw, []byte(secret))
+	if raw, err := marshalCompactNoHTML(text); err == nil && bytes.Contains(raw, []byte(secret)) {
+		return true
+	}
+	if std, err := json.Marshal(text); err == nil && bytes.Contains(std, []byte(secret)) {
+		return true
+	}
+	return false
 }
 
 func numberRenderings(n json.Number) []string {
 	raw := n.String()
 	out := []string{raw}
-	if i, err := n.Int64(); err == nil {
-		s := strconv.FormatInt(i, 10)
-		if s != raw {
+	add := func(s string) {
+		if s != "" && !slices.Contains(out, s) {
 			out = append(out, s)
 		}
+	}
+	if i, err := n.Int64(); err == nil {
+		add(strconv.FormatInt(i, 10))
 		return out
 	}
 	if f, err := n.Float64(); err == nil {
-		s1 := strconv.FormatFloat(f, 'g', -1, 64)
-		if s1 != raw {
-			out = append(out, s1)
-		}
-		s2 := fmt.Sprint(f)
-		if s2 != raw && s2 != s1 {
-			out = append(out, s2)
+		add(strconv.FormatFloat(f, 'g', -1, 64))
+		add(strconv.FormatFloat(f, 'f', -1, 64))
+		add(fmt.Sprint(f))
+		if jb, err := json.Marshal(f); err == nil {
+			add(string(jb))
 		}
 	}
 	return out
@@ -797,6 +803,7 @@ type SendReport struct {
 	resultVal any // *Object or []any when successful, nil on failure
 	err       *SendError
 	withheld  bool
+	nonObject bool
 }
 
 // NewSuccessReport constructs a successful [SendReport].
@@ -815,11 +822,12 @@ func NewSuccessReport(target MessageTarget, result any) SendReport {
 
 // newWithheldReport constructs a successful [SendReport] whose original reply
 // echoed an access token and was withheld.
-func newWithheldReport(target MessageTarget) SendReport {
+func newWithheldReport(target MessageTarget, nonObject bool) SendReport {
 	return SendReport{
 		target:    target,
 		resultVal: NewObject(Field{Key: "withheld", Value: withheldMessage}),
 		withheld:  true,
+		nonObject: nonObject,
 	}
 }
 

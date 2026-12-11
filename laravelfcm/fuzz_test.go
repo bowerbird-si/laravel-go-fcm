@@ -35,16 +35,18 @@ func FuzzQueueCodecsAndConfig(f *testing.F) {
 		}
 
 		const marker = "FUZZ_ENV_SECRET_MARKER"
-		_, err := laravel.New(laravel.Options{
-			Config: laraveltest.Config(),
-			Env: config.NewEnv(map[string]string{
-				"FCM_SENDERS": sendersVal,
-				"FCM_TIMEOUT": timeoutVal,
-			}),
-			Packages: []laravel.Package{laravelfcm.New()},
-		})
-		if err != nil && strings.Contains(sendersVal, marker) && strings.Contains(err.Error(), marker) {
-			t.Fatalf("FCM_SENDERS error leaked marker: %v", err)
+		for _, candidate := range []string{sendersVal, "bad=" + marker + sendersVal} {
+			_, err := laravel.New(laravel.Options{
+				Config: laraveltest.Config(),
+				Env: config.NewEnv(map[string]string{
+					"FCM_SENDERS": candidate,
+					"FCM_TIMEOUT": timeoutVal,
+				}),
+				Packages: []laravel.Package{laravelfcm.New()},
+			})
+			if err != nil && strings.Contains(candidate, marker) && strings.Contains(err.Error(), marker) {
+				t.Fatalf("FCM_SENDERS error leaked marker: %v", err)
+			}
 		}
 	})
 }
