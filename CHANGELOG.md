@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-11
+
 ### Added
 
 - `fcm` (root package, Go standard library only): immutable fluent `Message` and `Notification` builders matching PHP's `FcmMessage::toArray()` key order and falsy filtering, `Clear` for nullable fields, `Validate() error` and lossless JSON round-tripping for queued notifications, `kreait/firebase-php` APNs processors (`SetApnsPushTypeIfNeeded`, `SetApnsContentAvailableIfNeeded`, `ApnsConfig` normalization) and `data` reserved-key validation, `ServiceAccount` parsing with RSA >= 2048-bit validation and redacted formatting, and `Client` for FCM HTTP v1 with OAuth2 JWT bearer token caching (60s refresh margin, 24h cap, RFC 6750 validation, single-retry 401 refresh excluding `THIRD_PARTY_AUTH_ERROR`), 64 KiB response cap, disabled redirects, `http` loopback proxy bypass, 500-token rounds with 16 concurrent requests per batch, PHP exception mapping, `Retry-After` parsing, `IsUnregisteredToken()`, `IsWithheld()`, and secret redaction (`Without`, `QuotesToken`, `ReadReply`, `ReadTokenReply`, `RefusesToken`, `SendErrorFromReply`).
