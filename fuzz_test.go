@@ -19,14 +19,27 @@ func FuzzServiceAccountJSON(f *testing.F) {
 	f.Add([]byte(`{"type":123,"project_id":null}`))
 
 	f.Fuzz(func(t *testing.T, data []byte) {
+		const marker = "FUZZ_SECRET_KEY_MARKER"
+		// Check raw fuzz bytes directly.
 		acct, err := fcm.ParseServiceAccount(data)
-		if err != nil {
+		if err == nil {
+			out := fmt.Sprintf("%v %+v %#v", acct, acct, acct)
+			if strings.Contains(out, "BEGIN PRIVATE KEY") || strings.Contains(out, "BEGIN RSA PRIVATE KEY") {
+				t.Fatalf("ServiceAccount formatting leaked PEM header: %s", out)
+			}
+		} else {
 			_ = err.Error()
-			return
 		}
-		out := fmt.Sprintf("%v %+v %#v", acct, acct, acct)
-		if strings.Contains(out, "BEGIN PRIVATE KEY") || strings.Contains(out, "BEGIN RSA PRIVATE KEY") {
-			t.Fatalf("ServiceAccount formatting leaked PEM header: %s", out)
+
+		// Also verify injected marker inside private_key never echoes in error text.
+		withMarker, _ := json.Marshal(map[string]any{
+			"type":         "service_account",
+			"project_id":   "abc123",
+			"client_email": "a@b.c",
+			"private_key":  marker + string(data),
+		})
+		if _, err := fcm.ParseServiceAccount(withMarker); err != nil && strings.Contains(err.Error(), marker) {
+			t.Fatalf("ParseServiceAccount error leaked private_key marker: %v", err)
 		}
 	})
 }
@@ -53,12 +66,16 @@ func FuzzFCMReply(f *testing.F) {
 		_ = fcm.RefusesToken(resp)
 
 		if val, err := fcm.ReadReply(st, body); err == nil {
-			_ = fcm.QuotesToken(val, secret)
+			quoted := fcm.QuotesToken(val, secret)
+			if len(secret) >= 12 {
+				rawVal, _ := json.Marshal(val)
+				if strings.Contains(string(rawVal), secret) && !quoted {
+					t.Fatalf("QuotesToken missed secret %q in %s", secret, rawVal)
+				}
+			}
 		}
 
 		se := fcm.SendErrorFromReply(st, resp, frozenUnix)
-		// Only check non-leak for valid bearer-like tokens that aren't part of
-		// the package's own redaction placeholder or fixed messages.
 		redacted := se.Without(secret)
 		_ = redacted.IsInvalidToken()
 		_ = redacted.IsUnregisteredToken()
@@ -99,25 +116,70 @@ func FuzzTokenReply(f *testing.F) {
 	})
 }
 
-// FuzzMessagePayload fuzzes custom JSON options through Message.ToJSON,
-// Payload, ToToken, and ToTopic.
+// FuzzMessagePayload fuzzes custom JSON options and typed Go values through
+// Message.ToJSON, Payload, ToToken, and ToTopic.
 func FuzzMessagePayload(f *testing.F) {
-	f.Add([]byte(`{"apns":{"headers":{"apns-push-type":"alert"},"payload":{"aps":{"sound":"default"}}}}`))
-	f.Add([]byte(`{"data":{"from":"x"},"apns":"bad"}`))
-	f.Add([]byte(`{"token":"t","condition":"c","fid":"f","topic":"old"}`))
+	f.Add([]byte(`{"apns":{"headers":{"apns-push-type":"alert"},"payload":{"aps":{"sound":"default"}}}}`), "123")
+	f.Add([]byte(`{"data":{"from":"x"},"apns":"bad"}`), "not-a-num")
+	f.Add([]byte(`{"token":"t","condition":"c","fid":"f","topic":"old"}`), `1,"token":"evil"`)
 
-	f.Fuzz(func(t *testing.T, raw []byte) {
+	f.Fuzz(func(t *testing.T, raw []byte, numStr string) {
 		msg := fcm.NewMessage().
 			Token("tok").
 			Notification(fcm.NewNotification().Title("T")).
 			Custom(json.RawMessage(raw))
-		_, _ = msg.ToJSON()
+		if b, err := msg.ToJSON(); err == nil && !json.Valid(b) {
+			t.Fatalf("ToJSON produced invalid JSON: %s", b)
+		}
 		p, err := msg.Payload()
 		if err == nil {
-			_, _ = fcm.ToToken(p, "other-tok")
+			tt, err := fcm.ToToken(p, "other-tok")
+			if err == nil {
+				if tt.Has("topic") || tt.Has("condition") || tt.Has("fid") {
+					t.Fatalf("ToToken kept forbidden target key: %v", tt)
+				}
+				if tokVal, _ := tt.Get("token"); tokVal != "other-tok" {
+					t.Fatalf("ToToken did not set authoritative token: %v", tokVal)
+				}
+			}
 			tp := fcm.ToTopic(p, "news")
 			if tp.Has("token") || tp.Has("condition") || tp.Has("fid") {
 				t.Fatalf("ToTopic kept forbidden target key: %v", tp)
+			}
+		}
+
+		// Also exercise typed json.Number inside a map[string]any.
+		typed := fcm.NewMessage().Token("tok").Custom(map[string]any{"n": json.Number(numStr)})
+		if b, err := typed.ToJSON(); err == nil && !json.Valid(b) {
+			t.Fatalf("typed Custom ToJSON produced invalid JSON for %q: %s", numStr, b)
+		}
+	})
+}
+
+// FuzzEndpointsAndMessageUnmarshal fuzzes endpoint validation (ensuring no URL
+// leakage in errors) and queued Message JSON decoding.
+func FuzzEndpointsAndMessageUnmarshal(f *testing.F) {
+	f.Add("https://fcm.googleapis.com/v1/", []byte(`{"token":"tok","client":"eu"}`))
+	f.Add("https://user:SECRET_PW@example.com/v1?k=SECRET_PW", []byte(`{}`))
+	f.Add("http://127.0.0.1:8080/v1", []byte(`{"custom_set":true,"custom":{"a":1}}`))
+
+	f.Fuzz(func(t *testing.T, rawURL string, rawMsg []byte) {
+		if _, err := fcm.NewEndpoints().WithFCM(rawURL); err != nil {
+			if len(rawURL) >= 12 && strings.Contains(err.Error(), rawURL) {
+				t.Fatalf("WithFCM error leaked URL: %v", err)
+			}
+		}
+		if _, err := fcm.NewEndpoints().WithToken(rawURL); err != nil {
+			if len(rawURL) >= 12 && strings.Contains(err.Error(), rawURL) {
+				t.Fatalf("WithToken error leaked URL: %v", err)
+			}
+		}
+		_ = fcm.IsLoopbackEndpoint(rawURL)
+
+		var msg fcm.Message
+		if err := json.Unmarshal(rawMsg, &msg); err == nil {
+			if b, err := msg.ToJSON(); err == nil && !json.Valid(b) {
+				t.Fatalf("decoded Message.ToJSON invalid: %s", b)
 			}
 		}
 	})

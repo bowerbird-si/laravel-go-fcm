@@ -206,27 +206,48 @@ func NewClient(account *ServiceAccount, opts ...ClientOption) (*Client, error) {
 		}
 	}
 
-	var hc *http.Client
-	if cfg.httpClient != nil {
-		cp := *cfg.httpClient
-		cp.CheckRedirect = noRedirects
-		hc = &cp
-	} else {
-		base := http.DefaultTransport.(*http.Transport).Clone()
+	loopbackNeeded := IsLoopbackEndpoint(cfg.endpoints.FCM()) || IsLoopbackEndpoint(cfg.endpoints.Token())
+	newDefaultTransport := func() *http.Transport {
+		var base *http.Transport
+		if dt, ok := http.DefaultTransport.(*http.Transport); ok && dt != nil {
+			base = dt.Clone()
+		} else {
+			base = &http.Transport{
+				ForceAttemptHTTP2:     true,
+				MaxIdleConns:          100,
+				IdleConnTimeout:       90 * time.Second,
+				TLSHandshakeTimeout:   10 * time.Second,
+				ExpectContinueTimeout: 1 * time.Second,
+			}
+		}
 		base.DialContext = (&net.Dialer{
 			Timeout:   cfg.connectTimeout,
 			KeepAlive: 30 * time.Second,
 		}).DialContext
-		// Loopback http requests are cleartext local test servers; never send
-		// them through an environment HTTP_PROXY that would see the bearer token.
-		base.Proxy = func(req *http.Request) (*url.URL, error) {
-			if req != nil && req.URL != nil && IsLoopbackEndpoint(req.URL.String()) {
-				return nil, nil
+		base.Proxy = loopbackBypassProxy(http.ProxyFromEnvironment)
+		return base
+	}
+
+	var hc *http.Client
+	if cfg.httpClient != nil {
+		cp := *cfg.httpClient
+		cp.CheckRedirect = noRedirects
+		switch tr := cp.Transport.(type) {
+		case nil:
+			cp.Transport = newDefaultTransport()
+		case *http.Transport:
+			cloned := tr.Clone()
+			cloned.Proxy = loopbackBypassProxy(tr.Proxy)
+			cp.Transport = cloned
+		default:
+			if loopbackNeeded {
+				return nil, &EndpointError{Reason: "a custom http.RoundTripper cannot guarantee direct proxy-free routing for an http loopback endpoint"}
 			}
-			return http.ProxyFromEnvironment(req)
 		}
+		hc = &cp
+	} else {
 		hc = &http.Client{
-			Transport:     base,
+			Transport:     newDefaultTransport(),
 			Timeout:       cfg.timeout,
 			CheckRedirect: noRedirects,
 		}
@@ -242,6 +263,20 @@ func NewClient(account *ServiceAccount, opts ...ClientOption) (*Client, error) {
 
 func noRedirects(*http.Request, []*http.Request) error {
 	return http.ErrUseLastResponse
+}
+
+// loopbackBypassProxy ensures cleartext http loopback requests never transit a
+// proxy, while delegating all other requests (including https) to fallback.
+func loopbackBypassProxy(fallback func(*http.Request) (*url.URL, error)) func(*http.Request) (*url.URL, error) {
+	return func(req *http.Request) (*url.URL, error) {
+		if req != nil && req.URL != nil && IsLoopbackEndpoint(req.URL.String()) {
+			return nil, nil
+		}
+		if fallback == nil {
+			return nil, nil
+		}
+		return fallback(req)
+	}
 }
 
 // ProjectID returns the Firebase project ID of the client's service account.
@@ -308,7 +343,7 @@ func (c *Client) SendToTopic(ctx context.Context, message Message, topic string)
 		return nil, err
 	}
 	p = ToTopic(p, topic)
-	reports, err := c.deliver(ctx, []preparedRequest{{payload: p, target: TopicTarget(topic)}}, false, c.nowUnix())
+	reports, err := c.deliver(ctx, []preparedRequest{{payload: p, target: TopicTarget(topic)}}, false)
 	if err != nil {
 		return nil, err
 	}
@@ -349,7 +384,7 @@ func (c *Client) SendMulticast(ctx context.Context, message Message, tokens []st
 			}
 			reqs[i] = preparedRequest{payload: p, target: TokenTarget(tok)}
 		}
-		roundReports, err := c.deliver(ctx, reqs, false, c.nowUnix())
+		roundReports, err := c.deliver(ctx, reqs, false)
 		if err != nil {
 			return MulticastSendReport{}, err
 		}
@@ -371,7 +406,7 @@ func (c *Client) SendAll(ctx context.Context, messages []Message) (MulticastSend
 		}
 		reqs[i] = preparedRequest{payload: p, target: TargetOf(p)}
 	}
-	reports, err := c.deliver(ctx, reqs, false, c.nowUnix())
+	reports, err := c.deliver(ctx, reqs, false)
 	if err != nil {
 		return MulticastSendReport{}, err
 	}
@@ -382,7 +417,8 @@ func (c *Client) SendAll(ctx context.Context, messages []Message) (MulticastSend
 // JWT assertion at the token endpoint.
 func (c *Client) AccessToken(ctx context.Context) (string, error) {
 	now := c.nowUnix()
-	if tok, ok := c.tokens.get(now); ok {
+	tok, gen, ok := c.tokens.get(now)
+	if ok {
 		return tok, nil
 	}
 
@@ -408,7 +444,7 @@ func (c *Client) AccessToken(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	c.tokens.set(token, saturatingAddUint64(c.nowUnix(), expiresIn))
+	c.tokens.setIfGen(gen, token, saturatingAddUint64(c.nowUnix(), expiresIn))
 	return token, nil
 }
 
@@ -431,7 +467,7 @@ func (c *Client) sendOrValidate(ctx context.Context, message Message, validateOn
 	if target.Kind() == TargetUnknown {
 		return nil, ErrMissingTarget
 	}
-	reports, err := c.deliver(ctx, []preparedRequest{{payload: p, target: target}}, validateOnly, c.nowUnix())
+	reports, err := c.deliver(ctx, []preparedRequest{{payload: p, target: target}}, validateOnly)
 	if err != nil {
 		return nil, err
 	}
@@ -446,13 +482,32 @@ func singleResult(reports []SendReport) (map[string]any, error) {
 	if r.IsFailure() {
 		return nil, r.Error()
 	}
-	if m, ok := r.Result().(map[string]any); ok {
-		return m, nil
+	switch res := r.Result().(type) {
+	case map[string]any:
+		return res, nil
+	case []any:
+		if len(res) == 0 {
+			// PHP encodes an empty associative array as [].
+			return map[string]any{}, nil
+		}
+		return nil, &ResponseError{Peer: "FCM", Reason: "the reply is not a JSON object"}
+	default:
+		return nil, &ResponseError{Peer: "FCM", Reason: "the reply is not a JSON object"}
 	}
-	return map[string]any{}, nil
 }
 
-func (c *Client) deliver(ctx context.Context, reqs []preparedRequest, validateOnly bool, now uint64) ([]SendReport, error) {
+func isTransientTokenError(err error) bool {
+	if errors.Is(err, ErrConnectionFailed) || errors.Is(err, ErrInvalidResponse) {
+		return true
+	}
+	var te *TokenRequestError
+	if errors.As(err, &te) {
+		return te.Status == http.StatusTooManyRequests || te.Status == http.StatusRequestTimeout || te.Status >= 500
+	}
+	return false
+}
+
+func (c *Client) deliver(ctx context.Context, reqs []preparedRequest, validateOnly bool) ([]SendReport, error) {
 	reports := make([]SendReport, 0, len(reqs))
 	for start := 0; start < len(reqs); start += ConcurrentRequests {
 		end := min(start+ConcurrentRequests, len(reqs))
@@ -461,6 +516,9 @@ func (c *Client) deliver(ctx context.Context, reqs []preparedRequest, validateOn
 		token, err := c.AccessToken(ctx)
 		if err != nil {
 			failure := NewSendError(KindAuthenticationError, "Unable to fetch an access token: "+err.Error())
+			if isTransientTokenError(err) {
+				failure.transient = true
+			}
 			for _, remaining := range reqs[len(reports):] {
 				reports = append(reports, NewFailureReport(remaining.target, failure))
 			}
@@ -471,7 +529,7 @@ func (c *Client) deliver(ctx context.Context, reqs []preparedRequest, validateOn
 		if err != nil {
 			return nil, err
 		}
-		nextToken, err := c.retryAfterRefusedToken(ctx, batch, token, validateOnly, outcomes)
+		nextToken, transientRefresh, err := c.retryAfterRefusedToken(ctx, batch, token, validateOnly, outcomes)
 		if err != nil {
 			return nil, err
 		}
@@ -481,8 +539,9 @@ func (c *Client) deliver(ctx context.Context, reqs []preparedRequest, validateOn
 			secrets = append(secrets, nextToken)
 		}
 
+		settledAt := c.nowUnix()
 		for i, item := range batch {
-			rep, err := settleOutcome(item.target, outcomes[i], secrets, now)
+			rep, err := settleOutcome(item.target, outcomes[i], secrets, settledAt, transientRefresh)
 			if err != nil {
 				return nil, err
 			}
@@ -503,7 +562,7 @@ func (c *Client) retryAfterRefusedToken(
 	token string,
 	validateOnly bool,
 	outcomes []rawOutcome,
-) (string, error) {
+) (string, bool, error) {
 	var refusedIdx []int
 	for i, out := range outcomes {
 		if out.err == nil && RefusesToken(out.resp) {
@@ -511,17 +570,17 @@ func (c *Client) retryAfterRefusedToken(
 		}
 	}
 	if len(refusedIdx) == 0 {
-		return "", nil
+		return "", false, nil
 	}
 
 	c.tokens.invalidate(token)
 	nextToken, err := c.AccessToken(ctx)
 	if err != nil {
-		return "", nil
+		return "", isTransientTokenError(err), nil
 	}
 	if nextToken == token {
 		c.tokens.invalidate(nextToken)
-		return "", nil
+		return "", false, nil
 	}
 
 	retryBatch := make([]preparedRequest, len(refusedIdx))
@@ -530,7 +589,7 @@ func (c *Client) retryAfterRefusedToken(
 	}
 	retryOutcomes, err := c.postBatch(ctx, retryBatch, nextToken, validateOnly)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 
 	refusedAgain := false
@@ -543,7 +602,7 @@ func (c *Client) retryAfterRefusedToken(
 	if refusedAgain {
 		c.tokens.invalidate(nextToken)
 	}
-	return nextToken, nil
+	return nextToken, false, nil
 }
 
 func (c *Client) postBatch(ctx context.Context, batch []preparedRequest, token string, validateOnly bool) ([]rawOutcome, error) {
@@ -616,7 +675,7 @@ func (c *Client) doBounded(req *http.Request) (HTTPResponse, error) {
 	}, nil
 }
 
-func settleOutcome(target MessageTarget, out rawOutcome, secrets []string, now uint64) (SendReport, error) {
+func settleOutcome(target MessageTarget, out rawOutcome, secrets []string, now uint64, transientRefresh bool) (SendReport, error) {
 	if out.err != nil {
 		failure := ConnectionError(unreachableMessage(out.err)).Without(secrets...)
 		return NewFailureReport(target, failure), nil
@@ -633,6 +692,9 @@ func settleOutcome(target MessageTarget, out rawOutcome, secrets []string, now u
 	}
 
 	failure := SendErrorFromReply(out.resp.Status, out.resp, now).Without(secrets...)
+	if transientRefresh && RefusesToken(out.resp) {
+		failure.transient = true
+	}
 	return NewFailureReport(target, failure), nil
 }
 
@@ -816,142 +878,19 @@ func parseRetryAfter(raw string, nowUnix uint64) (time.Duration, bool) {
 }
 
 func parseHTTPDate(raw string) (uint64, bool) {
-	parts := strings.Fields(raw)
-	if len(parts) < 6 {
-		return 0, false
-	}
-	dayName, dayStr, monthStr, yearStr, timeStr, tz := parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]
-	if !strings.HasSuffix(dayName, ",") || !strings.EqualFold(tz, "GMT") {
-		return 0, false
-	}
-	day, err := strconv.ParseInt(dayStr, 10, 64)
-	if err != nil || day < 1 || day > 31 {
-		return 0, false
-	}
-	month, ok := parseMonth(monthStr)
-	if !ok {
-		return 0, false
-	}
-	year, err := strconv.ParseInt(yearStr, 10, 64)
-	if err != nil || year < 1970 || year > 9999 {
-		return 0, false
-	}
-	timeParts := strings.Split(timeStr, ":")
-	if len(timeParts) != 3 {
-		return 0, false
-	}
-	hour, err := strconv.ParseUint(timeParts[0], 10, 64)
+	t, err := http.ParseTime(raw)
 	if err != nil {
 		return 0, false
 	}
-	minute, err := strconv.ParseUint(timeParts[1], 10, 64)
-	if err != nil {
+	t = t.UTC()
+	if t.Year() < 1970 || t.Year() > 9999 {
 		return 0, false
 	}
-	second, err := strconv.ParseUint(timeParts[2], 10, 64)
-	if err != nil {
+	unix := t.Unix()
+	if unix < 0 {
 		return 0, false
 	}
-
-	days := daysFromCivil(year, month, day)
-	if days < 0 {
-		return 0, false
-	}
-	dSecs, ok := checkedMulUint64(uint64(days), 86400)
-	if !ok {
-		return 0, false
-	}
-	hSecs, ok := checkedMulUint64(hour, 3600)
-	if !ok {
-		return 0, false
-	}
-	mSecs, ok := checkedMulUint64(minute, 60)
-	if !ok {
-		return 0, false
-	}
-	total, ok := checkedAddUint64(dSecs, hSecs)
-	if !ok {
-		return 0, false
-	}
-	total, ok = checkedAddUint64(total, mSecs)
-	if !ok {
-		return 0, false
-	}
-	total, ok = checkedAddUint64(total, second)
-	if !ok {
-		return 0, false
-	}
-	return total, true
-}
-
-func parseMonth(s string) (int64, bool) {
-	switch strings.ToLower(s) {
-	case "jan":
-		return 1, true
-	case "feb":
-		return 2, true
-	case "mar":
-		return 3, true
-	case "apr":
-		return 4, true
-	case "may":
-		return 5, true
-	case "jun":
-		return 6, true
-	case "jul":
-		return 7, true
-	case "aug":
-		return 8, true
-	case "sep":
-		return 9, true
-	case "oct":
-		return 10, true
-	case "nov":
-		return 11, true
-	case "dec":
-		return 12, true
-	default:
-		return 0, false
-	}
-}
-
-// daysFromCivil implements Howard Hinnant's civil-from-days formula relative to
-// 1970-01-01.
-func daysFromCivil(year, month, day int64) int64 {
-	if month <= 2 {
-		year--
-	}
-	era := year / 400
-	if year < 0 && year%400 != 0 {
-		era--
-	}
-	yoe := year - era*400
-	var mp int64
-	if month > 2 {
-		mp = month - 3
-	} else {
-		mp = month + 9
-	}
-	doy := (153*mp+2)/5 + day - 1
-	doe := yoe*365 + yoe/4 - yoe/100 + doy
-	return era*146097 + doe - 719468
-}
-
-func checkedMulUint64(a, b uint64) (uint64, bool) {
-	if a == 0 || b == 0 {
-		return 0, true
-	}
-	if a > math.MaxUint64/b {
-		return 0, false
-	}
-	return a * b, true
-}
-
-func checkedAddUint64(a, b uint64) (uint64, bool) {
-	if math.MaxUint64-a < b {
-		return 0, false
-	}
-	return a + b, true
+	return uint64(unix), true
 }
 
 // formEncode percent-encodes value per RFC 3986 unreserved characters, matching

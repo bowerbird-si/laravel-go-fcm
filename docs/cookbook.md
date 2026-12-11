@@ -121,7 +121,7 @@ msg := fcm.NewMessage().
 err := notification.OnQueue("push").Queue(r, OrderShipped{OrderID: "ORD-9"}, &user)
 ```
 
-**How it works and pitfalls:** `fcm.Message`, `laravelfcm.TopicMessage`, `laravelfcm.DeviceTokens`, and `laravelfcm.TopicRoute` all round-trip losslessly through `encoding/json/v2`, and Laravel encrypts the queued payload with `APP_KEY`. `Message.Validate()` runs before the job is pushed, so invalid data keys fail immediately in the handler. `*fcm.SendError` implements `Permanent() bool`, stopping worker retries for permanent 4xx rejections (`InvalidMessage`, `AuthenticationError`, `SenderIdMismatch`, `NotFound`) while allowing retries for `429`, `5xx`, and connection failures.
+**How it works and pitfalls:** `fcm.Message`, `laravelfcm.TopicMessage`, `laravelfcm.DeviceTokens`, and `laravelfcm.TopicRoute` all round-trip losslessly through `encoding/json/v2`, and Laravel encrypts the queued payload with `APP_KEY`. `Message.Validate()` runs before the job is pushed, so invalid data keys fail immediately in the handler. Matching PHP's channels, `"fcm"` and `"fcm-topic"` dispatch `NotificationFailed` events for FCM delivery failures and return `nil` so healthy devices are not re-sent; Laravel's queue worker retries only errors returned by the channel (such as missing credentials, an unreadable response, or an error returned by a `NotificationFailed` listener). When calling `Client.Send` or `laravelfcm.Send` directly inside a custom queued job, `*fcm.SendError.Permanent()` stops retries for permanent 4xx errors (`InvalidMessage`, permanent `AuthenticationError`, `SenderIdMismatch`, `NotFound`) while allowing retries for `429`, `5xx`, connection errors, and transient OAuth endpoint outages.
 
 ## Send directly without Laravel
 

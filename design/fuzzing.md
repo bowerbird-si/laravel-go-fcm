@@ -1,13 +1,15 @@
 # Fuzzing
 
-`laravel-go-fcm` ships four Go native fuzz targets in `fuzz_test.go` covering every untrusted parser and redaction boundary:
+`laravel-go-fcm` ships six Go native fuzz targets covering every untrusted parser, codec, configuration parser, and redaction boundary:
 
-| Target | Surface exercised |
-| --- | --- |
-| `FuzzServiceAccountJSON` | `ParseServiceAccount`, PEM/RSA validation, and non-leak formatting (`%v`, `%+v`, `%#v`) |
-| `FuzzFCMReply` | `ReadReply`, `RefusesToken`, `QuotesToken`, `SendErrorFromReply`, `Retry-After` parsing, and `SendError.Without` redaction |
-| `FuzzTokenReply` | `ReadTokenReply`, RFC 6750 bearer token validation, expiry bounds, and error text sanitization |
-| `FuzzMessagePayload` | `Message.Custom`, `Message.ToJSON`, `Message.Payload`, `ToToken`, and `ToTopic` target isolation |
+| Target | Package | Surface exercised |
+| --- | --- | --- |
+| `FuzzServiceAccountJSON` | `fcm` | `ParseServiceAccount`, PEM/RSA validation, non-leak formatting, and non-echoing errors |
+| `FuzzFCMReply` | `fcm` | `ReadReply`, `RefusesToken`, `QuotesToken`, `SendErrorFromReply`, `Retry-After` parsing, and `SendError.Without` redaction |
+| `FuzzTokenReply` | `fcm` | `ReadTokenReply`, RFC 6750 bearer token validation, expiry bounds, and error text sanitization |
+| `FuzzMessagePayload` | `fcm` | `Message.Custom` (raw JSON and typed `json.Number`), `Message.ToJSON`, `Payload`, `ToToken`, and `ToTopic` target isolation |
+| `FuzzEndpointsAndMessageUnmarshal` | `fcm` | `Endpoints.WithFCM`/`WithToken` validation (non-leak errors), `IsLoopbackEndpoint`, and queued `Message.UnmarshalJSON` |
+| `FuzzQueueCodecsAndConfig` | `laravelfcm` | `DeviceTokens.UnmarshalJSON`, `TopicRoute.UnmarshalJSON`, and `FCM_SENDERS`/`FCM_TIMEOUT` environment parsing |
 
 ## Running locally
 
@@ -16,11 +18,15 @@ go test -fuzz='^FuzzServiceAccountJSON$' -fuzztime=30s .
 go test -fuzz='^FuzzFCMReply$' -fuzztime=30s .
 go test -fuzz='^FuzzTokenReply$' -fuzztime=30s .
 go test -fuzz='^FuzzMessagePayload$' -fuzztime=30s .
+go test -fuzz='^FuzzEndpointsAndMessageUnmarshal$' -fuzztime=30s .
+go test -fuzz='^FuzzQueueCodecsAndConfig$' -fuzztime=30s ./laravelfcm
 ```
 
 ## Recorded run (2026-12-11)
 
-- `FuzzServiceAccountJSON`: 175,442 executions, 204 new interesting inputs, 0 crashes.
-- `FuzzFCMReply`: 98,249 executions, 66 new interesting inputs, 0 crashes.
-- `FuzzTokenReply`: 131,192 executions, 237 new interesting inputs, 0 crashes.
-- `FuzzMessagePayload`: 173,474 executions, 183 new interesting inputs, 0 crashes.
+- `FuzzServiceAccountJSON`: 9,153 executions (355 corpus inputs), 0 crashes.
+- `FuzzFCMReply`: 18,715 executions (360 corpus inputs), 0 crashes.
+- `FuzzTokenReply`: 53,597 executions (341 corpus inputs), 0 crashes.
+- `FuzzMessagePayload`: 118,834 executions (96 corpus inputs), 0 crashes.
+- `FuzzEndpointsAndMessageUnmarshal`: 102,472 executions (92 corpus inputs), 0 crashes.
+- `FuzzQueueCodecsAndConfig`: 7,044 executions (8 corpus inputs), 0 crashes.

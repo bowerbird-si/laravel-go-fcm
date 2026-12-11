@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-
 	"go.laravel.com/event"
 	"go.laravel.com/notification"
+	"log/slog"
 
 	"github.com/bowerbird-si/laravel-go-fcm"
 )
@@ -91,7 +91,21 @@ func (d DeviceTokens) String() string {
 	return fmt.Sprintf("fcm(%d tokens)", len(toks))
 }
 
-// MarshalJSON encodes d as a JSON array of strings for queued notifications.
+// GoString implements fmt.GoStringer without printing raw device tokens.
+func (d DeviceTokens) GoString() string {
+	return d.String()
+}
+
+// Format implements fmt.Formatter so %v, %+v, %#v, and %s write only the token count.
+func (d DeviceTokens) Format(f fmt.State, _ rune) {
+	_, _ = f.Write([]byte(d.String()))
+}
+
+// LogValue implements slog.LogValuer without printing raw device tokens.
+func (d DeviceTokens) LogValue() slog.Value {
+	return slog.StringValue(d.String())
+}
+
 func (d DeviceTokens) MarshalJSON() ([]byte, error) {
 	if d.encoded == "" {
 		return []byte("[]"), nil
@@ -303,7 +317,14 @@ func (e NotificationFailed) IsUnregisteredToken() bool {
 // [fcm.Message] values to each [Notifiable]'s device tokens.
 //
 // PHP equivalent: NotificationChannels\Fcm\FcmChannel.
-var Channel = notification.NewChannel(ChannelName, Notifiable.FCMTokens, sendToTokens)
+var Channel = notification.NewChannel[any, DeviceTokens, fcm.Message](ChannelName, routeForTokens, sendToTokens)
+
+func routeForTokens(notifiable any) DeviceTokens {
+	if n, ok := notifiable.(Notifiable); ok {
+		return n.FCMTokens()
+	}
+	return DeviceTokens{}
+}
 
 // TopicChannel is the Laravel for Go notification channel that delivers
 // [TopicMessage] values to an FCM topic.
@@ -322,19 +343,24 @@ func sendToTokens(ctx context.Context, route DeviceTokens, message fcm.Message) 
 	if len(tokens) == 0 {
 		return nil
 	}
-	report, err := From(ctx).SendMulticast(ctx, message, tokens)
-	if err != nil {
-		return err
-	}
-	for _, failure := range report.Failures() {
-		fCopy := failure
-		ev := NotificationFailed{
-			Channel: ChannelName,
-			Target:  fCopy.Target(),
-			Report:  &fCopy,
-		}
-		if err := event.Dispatch(ctx, ev); err != nil {
+	svc := From(ctx)
+	// Chunk the raw route before filtering empty tokens, matching PHP's FcmChannel::send().
+	for start := 0; start < len(tokens); start += fcm.TokensPerRequest {
+		end := min(start+fcm.TokensPerRequest, len(tokens))
+		report, err := svc.SendMulticast(ctx, message, tokens[start:end])
+		if err != nil {
 			return err
+		}
+		for _, failure := range report.Failures() {
+			fCopy := failure
+			ev := NotificationFailed{
+				Channel: ChannelName,
+				Target:  fCopy.Target(),
+				Report:  &fCopy,
+			}
+			if err := event.Dispatch(ctx, ev); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

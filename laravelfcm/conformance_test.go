@@ -563,8 +563,12 @@ func TestConformanceChannel(t *testing.T) {
 			tokens, hasRoute := parseRouteTokens(t, rawRoute)
 
 			var err error
-			if hasRoute {
+			if c.ID == "channel:send:no-route-method" {
+				err = notification.Send(app.Context(), singleMessageNotification{msg: msg}, any(struct{}{}))
+			} else if hasRoute {
 				err = notification.Send(app.Context(), singleMessageNotification{msg: msg}, any(tokenNotifiable{tokens: tokens}))
+			} else {
+				err = notification.Send(app.Context(), singleMessageNotification{msg: msg}, any(tokenNotifiable{tokens: laravelfcm.DeviceTokens{}}))
 			}
 
 			// Single empty string token fails with ErrNoRegistrationTokens on real pipeline.

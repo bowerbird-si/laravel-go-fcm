@@ -433,3 +433,143 @@ func TestPackageReusableAcrossParallelApplications(t *testing.T) {
 	f1.AssertSentTimes(t, 1)
 	f2.AssertNothingSent(t)
 }
+
+func TestDeviceChannelSkipsModelWithoutFCMTokens(t *testing.T) {
+	t.Parallel()
+	srv := startMockFCMServer(t, mockStep{status: 200, body: `{"name":"projects/conformance-synthetic-project/messages/1"}`})
+	app := newConformanceApp(t, srv)
+
+	type plainModel struct{ ID int }
+	msg := fcm.NewMessage().Notification(fcm.NewNotification().Title("Hi"))
+	if err := notification.Send(app.Context(), singleMessageNotification{msg: msg}, any(plainModel{ID: 1})); err != nil {
+		t.Fatalf("plain model without FCMTokens() should skip without error, got %v", err)
+	}
+	if len(srv.fcmRequests()) != 0 {
+		t.Fatalf("expected 0 HTTP requests, got %d", len(srv.fcmRequests()))
+	}
+}
+
+func TestDeviceChannelChunksBeforeFilteringEmptyTokens(t *testing.T) {
+	t.Parallel()
+	srv := startMockFCMServer(t, mockStep{status: 200, body: `{"name":"projects/conformance-synthetic-project/messages/1"}`})
+	app := newConformanceApp(t, srv)
+
+	// 500 empty tokens in chunk 1 followed by 1 valid token in chunk 2: PHP rejects
+	// chunk 1 with InvalidArgument before sending anything.
+	tokens := make([]string, fcm.TokensPerRequest+1)
+	tokens[fcm.TokensPerRequest] = "valid-tok-in-chunk-2"
+
+	msg := fcm.NewMessage().Notification(fcm.NewNotification().Title("Hi"))
+	err := notification.Send(app.Context(), singleMessageNotification{msg: msg}, any(tokenNotifiable{
+		tokens: laravelfcm.Tokens(tokens...),
+	}))
+	if !errors.Is(err, fcm.ErrNoRegistrationTokens) {
+		t.Fatalf("got %v, want ErrNoRegistrationTokens", err)
+	}
+	if len(srv.fcmRequests()) != 0 {
+		t.Fatalf("expected 0 HTTP requests before chunk 1 failure, got %d", len(srv.fcmRequests()))
+	}
+}
+
+func TestServiceSendAllMixedSendersPreservesOrderAndProjectIsolation(t *testing.T) {
+	t.Parallel()
+	srv := startMockFCMServer(t, mockStep{status: 200, body: `{"name":"projects/ok/messages/1"}`})
+	app := newConformanceApp(t, srv)
+
+	msgs := []fcm.Message{
+		fcm.NewMessage().Topic("shared-topic"),
+		fcm.NewMessage().Topic("shared-topic").UsingClient("custom"),
+		fcm.NewMessage().Token("dev-default"),
+	}
+	rep, err := laravelfcm.From(app.Context()).SendAll(app.Context(), msgs)
+	if err != nil {
+		t.Fatalf("SendAll mixed: %v", err)
+	}
+	if rep.Count() != 3 || rep.HasFailures() {
+		t.Fatalf("count=%d hasFailures=%v", rep.Count(), rep.HasFailures())
+	}
+	// Order matches input indices [0, 1, 2].
+	if rep.Items()[0].Target() != fcm.TopicTarget("shared-topic") ||
+		rep.Items()[1].Target() != fcm.TopicTarget("shared-topic") ||
+		rep.Items()[2].Target() != fcm.TokenTarget("dev-default") {
+		t.Fatalf("unexpected target order: %+v", rep.Items())
+	}
+	var defaultHits, customHits int
+	for _, r := range srv.fcmRequests() {
+		switch r.project() {
+		case "conformance-synthetic-project":
+			defaultHits++
+		case "custom-synthetic-project":
+			customHits++
+		}
+	}
+	if defaultHits != 2 || customHits != 1 {
+		t.Fatalf("defaultHits=%d customHits=%d, want 2/1", defaultHits, customHits)
+	}
+
+	// Unknown sender on a later message fails the batch before sending anything.
+	before := len(srv.fcmRequests())
+	_, err = laravelfcm.From(app.Context()).SendAll(app.Context(), []fcm.Message{
+		fcm.NewMessage().Token("ok"),
+		fcm.NewMessage().Token("bad").UsingClient("missing-project"),
+	})
+	if err == nil || !strings.Contains(err.Error(), "missing-project") {
+		t.Fatalf("expected unknown sender error, got %v", err)
+	}
+	if len(srv.fcmRequests()) != before {
+		t.Fatal("mixed batch with unknown sender sent requests before failing")
+	}
+}
+
+func TestConfigJSONAndDeviceTokensDebugRedaction(t *testing.T) {
+	t.Parallel()
+	const secret = "URL_CREDENTIAL_SECRET_999"
+	cfg := laravelfcm.Config{
+		Credentials:   laravelfcm.CredentialsJSON(`{"private_key":"` + secret + `"}`),
+		Endpoint:      "https://user:" + secret + "@example.com/v1",
+		TokenEndpoint: "https://user:" + secret + "@oauth.example.com/token",
+	}
+	cfgJSON, err := json.Marshal(cfg)
+	if err != nil {
+		t.Fatalf("Marshal Config: %v", err)
+	}
+	cfgText, err := cfg.MarshalText()
+	if err != nil {
+		t.Fatalf("MarshalText Config: %v", err)
+	}
+	for _, out := range []string{string(cfgJSON), string(cfgText)} {
+		if strings.Contains(out, secret) {
+			t.Errorf("Config serialization leaked secret: %s", out)
+		}
+	}
+
+	// DeviceTokens hides raw tokens in %v, %+v, %#v, and slog JSON/text,
+	// while MarshalJSON/UnmarshalJSON preserves tokens for encrypted queues.
+	const rawTok = "SENSITIVE_DEVICE_TOKEN_ABC"
+	dt := laravelfcm.Tokens(rawTok, "OTHER_TOKEN_XYZ")
+	var slogBuf bytes.Buffer
+	slog.New(slog.NewJSONHandler(&slogBuf, nil)).Info("route", "tokens", dt)
+	for _, out := range []string{
+		dt.String(),
+		dt.GoString(),
+		fmt.Sprintf("%v", dt),
+		fmt.Sprintf("%+v", dt),
+		fmt.Sprintf("%#v", dt),
+		slogBuf.String(),
+	} {
+		if strings.Contains(out, rawTok) {
+			t.Errorf("DeviceTokens formatting/logging leaked token: %s", out)
+		}
+	}
+	queueJSON, err := json.Marshal(dt)
+	if err != nil {
+		t.Fatalf("Marshal DeviceTokens: %v", err)
+	}
+	var restored laravelfcm.DeviceTokens
+	if err := json.Unmarshal(queueJSON, &restored); err != nil {
+		t.Fatalf("Unmarshal DeviceTokens: %v", err)
+	}
+	if restored != dt {
+		t.Fatalf("DeviceTokens queue round-trip mismatch: %v != %v", restored.Slice(), dt.Slice())
+	}
+}

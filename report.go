@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -107,6 +108,7 @@ type SendError struct {
 	retryAfter   time.Duration
 	unregistered bool
 	invalidToken bool
+	transient    bool
 }
 
 // NewSendError creates a [SendError] with kind and message and an empty JSON
@@ -167,6 +169,7 @@ func (e *SendError) clone() *SendError {
 		retryAfter:   e.retryAfter,
 		unregistered: e.unregistered,
 		invalidToken: e.invalidToken,
+		transient:    e.transient,
 	}
 }
 
@@ -211,7 +214,7 @@ func (e *SendError) Unwrap() error {
 // Permanent reports whether retrying this error cannot succeed. Laravel for Go
 // stops retrying queued jobs when Permanent returns true.
 func (e *SendError) Permanent() bool {
-	if e == nil {
+	if e == nil || e.transient {
 		return false
 	}
 	switch e.kind {
@@ -450,7 +453,7 @@ func hush(text, secret string) string {
 }
 
 // spells reports whether text contains secret verbatim or when JSON-encoded
-// (for example, an escape sequence like "\t" combining with following text).
+// (covering escapes such as "\t", "\"", "\\", and Go's "\u2028"/"\u2029").
 func spells(text, secret string) bool {
 	if strings.Contains(text, secret) {
 		return true
@@ -458,7 +461,7 @@ func spells(text, secret string) bool {
 	needsQuoteCheck := false
 	for i := range len(text) {
 		b := text[i]
-		if b == '"' || b == '\\' || b < 0x20 || b == 0x7f {
+		if b == '"' || b == '\\' || b < 0x20 || b >= 0x7f {
 			needsQuoteCheck = true
 			break
 		}
@@ -470,12 +473,44 @@ func spells(text, secret string) bool {
 	return err == nil && bytes.Contains(raw, []byte(secret))
 }
 
+func numberRenderings(n json.Number) []string {
+	raw := n.String()
+	out := []string{raw}
+	if i, err := n.Int64(); err == nil {
+		s := strconv.FormatInt(i, 10)
+		if s != raw {
+			out = append(out, s)
+		}
+		return out
+	}
+	if f, err := n.Float64(); err == nil {
+		s1 := strconv.FormatFloat(f, 'g', -1, 64)
+		if s1 != raw {
+			out = append(out, s1)
+		}
+		s2 := fmt.Sprint(f)
+		if s2 != raw && s2 != s1 {
+			out = append(out, s2)
+		}
+	}
+	return out
+}
+
+func numberContainsSecret(n json.Number, secret string) bool {
+	for _, r := range numberRenderings(n) {
+		if strings.Contains(r, secret) {
+			return true
+		}
+	}
+	return false
+}
+
 func redactValue(v any, secret string) any {
 	switch x := v.(type) {
 	case string:
 		return hush(x, secret)
 	case json.Number:
-		if strings.Contains(x.String(), secret) {
+		if numberContainsSecret(x, secret) {
 			return redactedToken
 		}
 		return x
@@ -546,7 +581,12 @@ func quotesTokenValue(v any, secrets []string) bool {
 	case string:
 		return held(x)
 	case json.Number:
-		return held(x.String())
+		for _, r := range numberRenderings(x) {
+			if held(r) {
+				return true
+			}
+		}
+		return false
 	case bool:
 		if x {
 			return held("true")
@@ -700,57 +740,40 @@ func quietJSONString(written string, secrets []string) (string, bool) {
 	return string(raw), true
 }
 
-// targetWasInvalid matches PHP's preg_match('/((not.+valid)|invalid).+token/i', $message):
-// ASCII case-insensitive, byte-level, with "." matching any single byte except '\n'.
+// targetWasInvalid matches PHP's preg_match('/((not.+valid)|invalid).+token/i', $message)
+// in linear O(n) time per line: ASCII case-insensitive, byte-level, with "." matching
+// any single byte except '\n'.
 func targetWasInvalid(message string) bool {
-	writtenAfter := func(bs []byte, from int, word []byte) bool {
-		if len(word) == 0 || from+1+len(word) > len(bs) {
+	var (
+		kwInvalid = []byte("invalid")
+		kwNot     = []byte("not")
+		kwValid   = []byte("valid")
+		kwToken   = []byte("token")
+	)
+	hasAfter := func(bs []byte, from int, word []byte) bool {
+		if from+1+len(word) > len(bs) {
 			return false
 		}
 		return bytes.Contains(bs[from+1:], word)
 	}
-	thenMatch := func(bs []byte, first, second []byte) bool {
-		offset := 0
-		for offset+len(first) <= len(bs) {
-			idx := bytes.Index(bs[offset:], first)
-			if idx < 0 {
-				return false
-			}
-			pos := offset + idx
-			if writtenAfter(bs, pos+len(first), second) {
-				return true
-			}
-			offset = pos + 1
-		}
-		return false
-	}
-
 	for line := range strings.SplitSeq(message, "\n") {
 		bs := toASCIILowerBytes(line)
-		if thenMatch(bs, []byte("invalid"), []byte("token")) {
+		// Earliest "invalid" gives the largest remaining suffix for ".+token".
+		if idx := bytes.Index(bs, kwInvalid); idx >= 0 && hasAfter(bs, idx+len(kwInvalid), kwToken) {
 			return true
 		}
-		offset := 0
-		for offset+3 <= len(bs) {
-			notIdx := bytes.Index(bs[offset:], []byte("not"))
-			if notIdx < 0 {
-				break
-			}
-			notEnd := offset + notIdx + 3
-			// Need at least one byte after "not", then "valid", then at least one byte, then "token".
-			validStart := notEnd + 1
-			for validStart+5 <= len(bs) {
-				vIdx := bytes.Index(bs[validStart:], []byte("valid"))
-				if vIdx < 0 {
-					break
+		// Earliest "not" gives the largest suffix for ".+valid", and earliest "valid"
+		// after it gives the largest suffix for ".+token".
+		if nIdx := bytes.Index(bs, kwNot); nIdx >= 0 {
+			validStart := nIdx + len(kwNot) + 1
+			if validStart+len(kwValid) <= len(bs) {
+				if vRel := bytes.Index(bs[validStart:], kwValid); vRel >= 0 {
+					validEnd := validStart + vRel + len(kwValid)
+					if hasAfter(bs, validEnd, kwToken) {
+						return true
+					}
 				}
-				validEnd := validStart + vIdx + 5
-				if writtenAfter(bs, validEnd, []byte("token")) {
-					return true
-				}
-				validStart = validStart + vIdx + 1
 			}
-			offset = offset + notIdx + 1
 		}
 	}
 	return false

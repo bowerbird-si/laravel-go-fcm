@@ -331,3 +331,89 @@ func TestSecretRedactionAcrossAllSpellings(t *testing.T) {
 		}
 	})
 }
+
+func TestWithHTTPClientEnforcesLoopbackDirectRouting(t *testing.T) {
+	t.Parallel()
+	var proxyHit bool
+	proxySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		proxyHit = true
+		w.WriteHeader(http.StatusTeapot)
+	}))
+	defer proxySrv.Close()
+
+	fcmSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			_, _ = w.Write([]byte(`{"access_token":"tok-direct","expires_in":3600}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"name":"projects/conformance-synthetic-project/messages/direct"}`))
+	}))
+	defer fcmSrv.Close()
+
+	proxyURL, err := fcmSrv.Client().Transport.(*http.Transport).Proxy, error(nil)
+	_ = proxyURL
+	parsedProxy, err := http.NewRequest(http.MethodGet, proxySrv.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	proxiedClient := &http.Client{
+		Transport: &http.Transport{
+			Proxy: http.ProxyURL(parsedProxy.URL),
+		},
+	}
+	c, err := fcm.NewClient(
+		syntheticServiceAccount(t),
+		fcm.WithFCMEndpoint(fcmSrv.URL+"/v1"),
+		fcm.WithTokenEndpoint(fcmSrv.URL+"/token"),
+		fcm.WithHTTPClient(proxiedClient),
+	)
+	if err != nil {
+		t.Fatalf("NewClient with *http.Transport: %v", err)
+	}
+	if _, err := c.Send(context.Background(), fcm.NewMessage().Token("dev")); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	if proxyHit {
+		t.Fatal("injected *http.Client routed loopback http request through its configured proxy")
+	}
+
+	// Non-*http.Transport RoundTripper is rejected for http loopback endpoints.
+	customRTClient := &http.Client{
+		Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+			return nil, errors.New("should not be called")
+		}),
+	}
+	if _, err := fcm.NewClient(
+		syntheticServiceAccount(t),
+		fcm.WithFCMEndpoint(fcmSrv.URL+"/v1"),
+		fcm.WithHTTPClient(customRTClient),
+	); !errors.Is(err, fcm.ErrInvalidEndpoint) {
+		t.Fatalf("custom RoundTripper on loopback http: got %v, want ErrInvalidEndpoint", err)
+	}
+}
+
+func TestRedactionCatchesLineSeparatorsAndScientificNumbers(t *testing.T) {
+	t.Parallel()
+	// Go's json encoder escapes U+2028 as \u2028; secret "u2028secret" must be caught.
+	if !fcm.QuotesToken(map[string]any{"msg": "\u2028secret"}, "u2028secret") {
+		t.Fatal("QuotesToken missed U+2028 escape spelling")
+	}
+	seLS := fcm.NewSendError(fcm.KindInvalidMessage, "bad").
+		WithErrors(map[string]any{"msg": "\u2028secret"}).
+		Without("u2028secret")
+	if strings.Contains(string(seLS.ErrorsJSON()), "u2028secret") {
+		t.Fatalf("ErrorsJSON leaked U+2028 escape spelling: %s", seLS.ErrorsJSON())
+	}
+
+	// Scientific notation 1e3 decodes to 1000 in Result()/Errors(); secret "1000" must be caught.
+	if !fcm.QuotesToken(json.RawMessage(`{"n":1e3}`), "1000") {
+		t.Fatal("QuotesToken missed scientific-notation converted number")
+	}
+	seNum := fcm.SendErrorFromReply(400, fcm.HTTPResponse{
+		Status: 400,
+		Body:   []byte(`{"error":{"message":"bad","code":1e3}}`),
+	}, frozenUnix).Without("1000")
+	if strings.Contains(fmt.Sprint(seNum.Errors()), "1000") {
+		t.Fatalf("Errors() leaked numeric secret via scientific notation: %v", seNum.Errors())
+	}
+}

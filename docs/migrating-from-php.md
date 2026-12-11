@@ -80,9 +80,9 @@ Every `diverged` row in [`parity.toml`](../parity.toml) is listed here:
 - **Channels return only `error` (`channel.send.return`, `topic-channel.send.return`):** Call `laravelfcm.SendMulticast` or `laravelfcm.SendToTopic` directly when you need the `MulticastSendReport` or FCM's reply map.
 - **`NotificationFailed` carries target and error, not notifiable or notification (`channel.dispatch-failed-notification`, `topic-channel.dispatch-failed-notification`):** Laravel for Go passes only the route and message to channels; listeners look up devices using `e.Token()`.
 - **`usingClient()` takes a sender name:** Instead of holding a live HTTP client object, `Message.UsingClient("eu")` stores a string name so queued notifications round-trip through JSON.
-- **Topic route is the sole wire target (`topic-channel.send.route-wins`):** `SendToTopic` strips `token`, `condition`, and `fid` before setting `topic`, preventing message options from redirecting a topic delivery.
+- **Topic route is the sole wire target (`topic-channel.send.route-wins`):** `SendToTopic` strips `token`, `condition`, and `fid` before setting `topic`, preventing message options from redirecting a topic delivery. `ToToken` (multicast) also removes `fid` alongside `token`, `topic`, and `condition`.
 - **`SendReport` has no `Message()` (`report.send-report.message`):** Each report carries `Target()`, `Result()`, `IsWithheld()`, and `Error()` without cloning the original message per token.
-- **`SendAll` sends only (`client.send-all`):** Use `Client.Validate` to validate one message at a time.
+- **`SendAll` and `SendMulticast` send only (`client.send-all`):** Neither takes PHP's `$validateOnly` flag; use `Client.Validate` to dry-run (`validate_only: true`) one message at a time.
 - **Only `2xx` succeeds (`client.replies.redirect`):** Redirects are disabled and any `3xx` status fails with `KindMessagingError` (the status alone cannot confirm delivery).
 - **Single OAuth2 scope (`client.auth.scopes`):** Assertions request only `https://www.googleapis.com/auth/firebase.messaging` rather than eight Firebase scopes.
 - **60-second refresh margin (`client.auth.refresh-margin`):** Cached access tokens refresh 60 seconds before expiry instead of 10 seconds.
@@ -91,6 +91,7 @@ Every `diverged` row in [`parity.toml`](../parity.toml) is listed here:
 
 ## Migration traps
 
-- **String-only `data` values and integer keys:** Go's `map[string]string` rejects non-string data values at compile time. Unlike PHP arrays (where `[0 => 'a', 1 => 'b']` encodes as a JSON list that FCM rejects), Go keeps numeric string keys (`"0"`, `"1"`) as JSON object keys.
-- **Pruning device tokens:** Replace `$report->messageWasSentToUnknownToken()` with `e.IsUnregisteredToken()` (or `report.UnregisteredTokens()`) so a gateway 404 or project mismatch does not wipe active devices.
+- **String-only `data` values, integer keys, and empty objects:** Go's `map[string]string` rejects non-string data values at compile time. Unlike PHP arrays (where empty maps and sequential integer-keyed maps encode as JSON lists `[]`), Go writes empty objects as `{}` and keeps numeric string keys (`"0"`, `"1"`) as JSON object keys.
+- **Pruning device tokens:** Replace `$report->messageWasSentToUnknownToken()` with `e.IsUnregisteredToken()` or `report.WasSentToUnregisteredToken()` / `report.UnregisteredTokens()` so a gateway 404 or project mismatch does not wipe active devices.
 - **Concurrency:** PHP's Guzzle pool defaults to 25 concurrent requests; `laravel-go-fcm` runs up to `fcm.ConcurrentRequests` (16) concurrent goroutines per batch per call inside 500-token chunks.
+- **Shared fixtures replayed:** All 194 shared PHP fixtures are synced from `laravel-rust-fcm` v0.1.0; 190 are replayed directly and the 4 double-thrown synthetic exception cases in `channel.json` and `topic-channel.json` are covered by the real-pipeline cases in `wire.json` and `errors.json`.

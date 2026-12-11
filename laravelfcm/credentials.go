@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/bowerbird-si/laravel-go-fcm"
 	"log/slog"
 	"os"
-
-	"github.com/bowerbird-si/laravel-go-fcm"
+	"strings"
 )
 
 const redacted = "[not shown]"
@@ -62,6 +62,9 @@ func CredentialsJSON(rawJSON string) Credentials {
 func CredentialsFromEnv(raw string) Credentials {
 	if raw == "" {
 		return Credentials{}
+	}
+	if strings.HasPrefix(strings.TrimSpace(raw), "{") {
+		return CredentialsJSON(raw)
 	}
 	if info, err := os.Stat(raw); err == nil && info.Mode().IsRegular() {
 		return CredentialsFile(raw)

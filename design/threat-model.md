@@ -41,18 +41,18 @@
 ### Replies and redaction
 
 - `Client` reads at most `MaxResponseBytes + 1` bytes (65,537 bytes) via `io.LimitReader`. Any reply exceeding 64 KiB fails closed: `ReadReply` and `ReadTokenReply` return `ErrInvalidResponse`, `SendErrorFromReply` replaces the body with `"the reply is longer than 64 KiB"` without quoting it, and `RefusesToken` treats an oversize 401 as a token refusal without parsing.
-- Only `2xx` replies with a JSON object or array body succeed (`ReadReply`). Any `3xx` response fails with `KindMessagingError` because redirects are disabled and the status alone cannot confirm delivery.
-- Success replies are checked with `QuotesToken`; if the reply echoes any access token in any string (raw or JSON-escaped), object key, number, boolean, or null, the reply is withheld (`SendReport.IsWithheld() == true`) and replaced with `{"withheld": "the reply quoted the access token"}`.
+- Only `2xx` replies with a JSON object or array body succeed (`ReadReply`); single-send methods (`Send`, `Validate`, `SendToTopic`) accept only JSON objects or PHP's empty `[]` and reject non-empty arrays with `ErrInvalidResponse`. Any `3xx` response fails with `KindMessagingError` because redirects are disabled and the status alone cannot confirm delivery.
+- Success replies are checked with `QuotesToken`; if the reply echoes any access token in any string (raw or JSON-escaped, including `\u2028`/`\u2029`), object key, number (raw or decoded int/float rendering), boolean, or null, the reply is withheld (`SendReport.IsWithheld() == true`) and replaced with `{"withheld": "the reply quoted the access token"}`.
 - Error messages, `Errors()`, and transport errors strip access tokens and assertions longest-first (`SendError.Without`). Whole-reply JSON error messages are redacted in a single JSON-token pass preserving unrelated duplicate keys, spacing, and large numbers; non-JSON messages replace occurrences in place before any UTF-8 normalization. `SendError.Format` writes the message verbatim rather than adding Go escapes that could recombine with adjacent text.
-- `IsInvalidToken` and `IsUnregisteredToken` are computed from the original reply before redaction so a token spelling `"UNREGISTERED"` or `"valid"` cannot mask the predicate.
+- `IsInvalidToken` (evaluated in linear O(n) time per line) and `IsUnregisteredToken` are computed from the original reply before redaction so a token spelling `"UNREGISTERED"` or `"valid"` cannot mask the predicate.
 - Token endpoint error strings (`error`, `error_description`) have assertions removed, control characters and U+2028/U+2029 replaced with spaces, and length truncated to 300 runes.
-- `parseRetryAfter` rejects negative, NaN, infinite, out-of-range, or overflowing values cleanly without panicking (returning no wait from the header; non-JSON 502 replies still carry PHP's 30-second fallback).
+- `parseRetryAfter` validates HTTP dates strictly via `http.ParseTime` (IMF-fixdate, RFC 850, ANSI C), enforces years 1970..9999 and non-overflowing durations, and evaluates relative to the post-response clock (non-JSON 502 replies still carry PHP's 30-second fallback).
 
 ### Target and environment safety
 
 - `ToToken` and `ToTopic` remove `token`, `condition`, `topic`, and `fid` before inserting the authoritative target, ensuring message options cannot redirect multicast or topic deliveries.
-- `IsUnregisteredToken` holds only for HTTP 404 with an `FcmError`-typed `UNREGISTERED` detail on a device token target. `IsUnknownToken` preserves PHP's broader rule (any 404 or `SenderIdMismatch`, where `SenderIdMismatch` can come from an untyped detail or message text as in PHP).
-- In `config.Production`, `laravelfcm.Package.Register` refuses to boot without usable default credentials or when a test fake (`IsFCMTestFake()`) is installed. `laravelfcm.Fake` and `Service.InstallFake` succeed only when `APP_ENV=testing`.
+- `SendReport.WasSentToUnregisteredToken` and `NotificationFailed.IsUnregisteredToken` hold only for HTTP 404 with an `FcmError`-typed `UNREGISTERED` detail on a device token target (`SendError.IsUnregisteredToken` checks the error detail alone without target context). `IsUnknownToken` preserves PHP's broader rule (any 404 or `SenderIdMismatch`, where `SenderIdMismatch` can come from an untyped detail or message text as in PHP).
+- In `config.Production`, `laravelfcm.Package.Register` refuses to boot without usable default credentials (unless a non-fake `Config.Sender` is supplied) or when a test fake (`IsFCMTestFake()`) is installed. `laravelfcm.Fake` and `Service.InstallFake` succeed only when `APP_ENV=testing`.
 
 ## Residual risks
 

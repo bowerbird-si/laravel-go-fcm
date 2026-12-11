@@ -832,3 +832,301 @@ func TestReadServiceAccountValidationAndFileErrors(t *testing.T) {
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestCustomMalformedJSONNumberRejected(t *testing.T) {
+	t.Parallel()
+	for _, bad := range []json.Number{
+		"",
+		"not-a-number",
+		"01",
+		"1.",
+		"1e",
+		`1,"token":"hijack"`,
+		" 42 ",
+	} {
+		msg := fcm.NewMessage().Token("dev").Custom(map[string]any{"x": bad})
+		if err := msg.Validate(); !errors.Is(err, fcm.ErrNotWritable) {
+			t.Errorf("bad json.Number %q Validate() = %v, want ErrNotWritable", bad, err)
+		}
+		if _, err := msg.ToJSON(); !errors.Is(err, fcm.ErrNotWritable) {
+			t.Errorf("bad json.Number %q ToJSON() = %v, want ErrNotWritable", bad, err)
+		}
+	}
+	// Valid RFC 8259 numbers still pass.
+	msg := fcm.NewMessage().Token("dev").Custom(map[string]any{
+		"int": json.Number("42"),
+		"neg": json.Number("-0.5"),
+		"exp": json.Number("1.25e+3"),
+	})
+	if raw, err := msg.ToJSON(); err != nil || !json.Valid(raw) {
+		t.Fatalf("valid json.Numbers failed: %s, %v", raw, err)
+	}
+}
+
+func TestNewClientSafeWithCustomDefaultTransport(t *testing.T) {
+	// Not parallel: temporarily replaces http.DefaultTransport.
+	orig := http.DefaultTransport
+	http.DefaultTransport = roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return nil, errors.New("unused")
+	})
+	t.Cleanup(func() { http.DefaultTransport = orig })
+
+	c, err := fcm.NewClient(syntheticServiceAccount(t))
+	if err != nil {
+		t.Fatalf("NewClient with custom DefaultTransport failed: %v", err)
+	}
+	if c.ProjectID() != "conformance-synthetic-project" {
+		t.Fatalf("ProjectID = %q", c.ProjectID())
+	}
+}
+
+func TestSingleSendRejectsNonEmptyArrayAndAcceptsEmptyArray(t *testing.T) {
+	t.Parallel()
+	var replyBody atomic.Value
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			_, _ = w.Write([]byte(`{"access_token":"tok-arr","expires_in":3600}`))
+			return
+		}
+		_, _ = w.Write([]byte(replyBody.Load().(string)))
+	}))
+	defer srv.Close()
+
+	c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg := fcm.NewMessage().Token("dev")
+
+	replyBody.Store(`[1, 2]`)
+	if _, err := c.Send(context.Background(), msg); !errors.Is(err, fcm.ErrInvalidResponse) {
+		t.Errorf("Send([1,2]) = %v, want ErrInvalidResponse", err)
+	}
+	if _, err := c.Validate(context.Background(), msg); !errors.Is(err, fcm.ErrInvalidResponse) {
+		t.Errorf("Validate([1,2]) = %v, want ErrInvalidResponse", err)
+	}
+	if _, err := c.SendToTopic(context.Background(), msg, "news"); !errors.Is(err, fcm.ErrInvalidResponse) {
+		t.Errorf("SendToTopic([1,2]) = %v, want ErrInvalidResponse", err)
+	}
+
+	replyBody.Store(`[]`)
+	res, err := c.Send(context.Background(), msg)
+	if err != nil || len(res) != 0 {
+		t.Errorf("Send([]) = (%v, %v), want empty map", res, err)
+	}
+}
+
+func TestTransientOAuthFailureIsNotPermanent(t *testing.T) {
+	t.Parallel()
+	t.Run("503 token endpoint is non-permanent", func(t *testing.T) {
+		t.Parallel()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"error":"temporarily_unavailable"}`))
+		}))
+		defer srv.Close()
+		c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = c.Send(context.Background(), fcm.NewMessage().Token("dev"))
+		var se *fcm.SendError
+		if !errors.As(err, &se) || se.Kind() != fcm.KindAuthenticationError {
+			t.Fatalf("got %v, want KindAuthenticationError", err)
+		}
+		if se.Permanent() {
+			t.Fatal("503 OAuth failure must not be Permanent()")
+		}
+	})
+
+	t.Run("400 invalid_grant is permanent", func(t *testing.T) {
+		t.Parallel()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"error":"invalid_grant","error_description":"bad signature"}`))
+		}))
+		defer srv.Close()
+		c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = c.Send(context.Background(), fcm.NewMessage().Token("dev"))
+		var se *fcm.SendError
+		if !errors.As(err, &se) || !se.Permanent() {
+			t.Fatalf("400 invalid_grant should be Permanent(), got %v", err)
+		}
+	})
+
+	t.Run("401 followed by 503 refresh is non-permanent", func(t *testing.T) {
+		t.Parallel()
+		var tokCalls atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/token" {
+				if tokCalls.Add(1) == 1 {
+					_, _ = w.Write([]byte(`{"access_token":"tok-1","expires_in":3600}`))
+				} else {
+					w.WriteHeader(http.StatusServiceUnavailable)
+					_, _ = w.Write([]byte(`{"error":"unavailable"}`))
+				}
+				return
+			}
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"error":{"code":401,"message":"expired"}}`))
+		}))
+		defer srv.Close()
+		c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = c.Send(context.Background(), fcm.NewMessage().Token("dev"))
+		var se *fcm.SendError
+		if !errors.As(err, &se) || se.Kind() != fcm.KindAuthenticationError {
+			t.Fatalf("got %v, want KindAuthenticationError", err)
+		}
+		if se.Permanent() {
+			t.Fatal("401 followed by transient 503 refresh must not be Permanent()")
+		}
+	})
+}
+
+func TestLateTokenExchangeCannotReinstateRefusedToken(t *testing.T) {
+	t.Parallel()
+	slowStarted := make(chan struct{})
+	releaseSlow := make(chan struct{})
+	var tokCall atomic.Int32
+	var seenAuthsMu sync.Mutex
+	var seenAuths []string
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			n := tokCall.Add(1)
+			switch n {
+			case 1:
+				close(slowStarted)
+				<-releaseSlow
+				_, _ = w.Write([]byte(`{"access_token":"tok-stale","expires_in":3600}`))
+			case 2:
+				_, _ = w.Write([]byte(`{"access_token":"tok-stale","expires_in":3600}`))
+			default:
+				_, _ = w.Write([]byte(`{"access_token":"tok-fresh","expires_in":3600}`))
+			}
+			return
+		}
+		auth := r.Header.Get("Authorization")
+		seenAuthsMu.Lock()
+		seenAuths = append(seenAuths, auth)
+		seenAuthsMu.Unlock()
+		if auth == "Bearer tok-stale" {
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"error":{"code":401,"message":"revoked"}}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"name":"projects/conformance-synthetic-project/messages/ok"}`))
+	}))
+	defer srv.Close()
+
+	c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Goroutine 1 starts an AccessToken exchange that stalls at the token endpoint.
+	doneSlow := make(chan error, 1)
+	go func() {
+		_, err := c.AccessToken(context.Background())
+		doneSlow <- err
+	}()
+	<-slowStarted
+
+	// Goroutine 2 runs Send: gets tok-stale (call 2), FCM 401s, invalidates (bumping gen),
+	// gets tok-fresh (call 3), and caches tok-fresh.
+	if _, err := c.Send(context.Background(), fcm.NewMessage().Token("dev")); err != nil {
+		t.Fatalf("second send failed: %v", err)
+	}
+
+	// Unblock slow call 1 (returning tok-stale): generation check must prevent it
+	// from overwriting tok-fresh in cache.
+	close(releaseSlow)
+	if err := <-doneSlow; err != nil {
+		t.Fatalf("slow AccessToken: %v", err)
+	}
+
+	// Subsequent AccessToken must still return tok-fresh, never tok-stale.
+	got, err := c.AccessToken(context.Background())
+	if err != nil || got != "tok-fresh" {
+		t.Fatalf("cached token after late exchange = (%q, %v), want tok-fresh", got, err)
+	}
+}
+
+func TestRetryAfterStrictDatesRFC850AndPostResponseClock(t *testing.T) {
+	t.Parallel()
+	check := func(val string, wantOK bool, wantDur time.Duration) {
+		t.Helper()
+		resp := fcm.HTTPResponse{
+			Status:  429,
+			Headers: http.Header{"Retry-After": []string{val}},
+			Body:    []byte(`{"error":{"message":"Quota exceeded."}}`),
+		}
+		se := fcm.SendErrorFromReply(429, resp, frozenUnix)
+		got, ok := se.RetryAfter()
+		if ok != wantOK || (wantOK && got != wantDur) {
+			t.Errorf("Retry-After %q = (%v, %v), want (%v, %v)", val, got, ok, wantDur, wantOK)
+		}
+	}
+	// Impossible clock fields and invalid dates rejected.
+	check("Thu, 01 Jan 2026 99:00:00 GMT", false, 0)
+	check("Thu, 01 Jan 2026 00:60:00 GMT", false, 0)
+	check("Mon, 30 Feb 2026 00:02:00 GMT", false, 0)
+	check("Thu, 01 Jan 2026 00:02:00 GMT extra", false, 0)
+	// Valid RFC 850 and ANSI C HTTP dates supported.
+	check("Thursday, 01-Jan-26 00:02:00 GMT", true, 120*time.Second)
+	check("Thu Jan  1 00:02:00 2026", true, 120*time.Second)
+
+	// Delivery computes RetryAfter from post-response clock, not pre-auth clock.
+	now := atomic.Int64{}
+	now.Store(frozenUnix)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			_, _ = w.Write([]byte(`{"access_token":"tok-clk","expires_in":3600}`))
+			return
+		}
+		// Advance clock by 30s while FCM request is in flight.
+		now.Add(30)
+		w.Header().Set("Retry-After", "Thu, 01 Jan 2026 00:02:00 GMT")
+		w.WriteHeader(http.StatusTooManyRequests)
+		_, _ = w.Write([]byte(`{"error":{"message":"Quota exceeded."}}`))
+	}))
+	defer srv.Close()
+	c, err := fcm.NewClient(
+		syntheticServiceAccount(t),
+		fcm.WithFCMEndpoint(srv.URL+"/v1"),
+		fcm.WithTokenEndpoint(srv.URL+"/token"),
+		fcm.WithClock(func() time.Time { return time.Unix(now.Load(), 0).UTC() }),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.Send(context.Background(), fcm.NewMessage().Token("dev"))
+	var se *fcm.SendError
+	if !errors.As(err, &se) {
+		t.Fatalf("got %v, want *SendError", err)
+	}
+	if d, ok := se.RetryAfter(); !ok || d != 90*time.Second {
+		t.Fatalf("post-response RetryAfter = (%v, %v), want (90s, true)", d, ok)
+	}
+}
+
+func TestTargetWasInvalidLinearTimeAdversarial(t *testing.T) {
+	t.Parallel()
+	// 64 KiB of repeated "not valid " with no "token" would blow up O(n^2) scanners.
+	payload := strings.Repeat("not valid ", 6500)
+	start := time.Now()
+	se := fcm.NewSendError(fcm.KindInvalidMessage, payload)
+	elapsed := time.Since(start)
+	if se.IsInvalidToken() {
+		t.Fatal("expected IsInvalidToken false")
+	}
+	if elapsed > 200*time.Millisecond {
+		t.Fatalf("targetWasInvalid took too long (%v) on 64 KiB adversarial input", elapsed)
+	}
+}

@@ -1,6 +1,7 @@
 package laravelfcm
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -228,4 +229,14 @@ func (c Config) Format(f fmt.State, _ rune) {
 // LogValue implements slog.LogValuer with all secrets redacted.
 func (c Config) LogValue() slog.Value {
 	return slog.StringValue(c.String())
+}
+
+// MarshalText implements encoding.TextMarshaler with secrets and endpoint URLs redacted.
+func (c Config) MarshalText() ([]byte, error) {
+	return []byte(c.String()), nil
+}
+
+// MarshalJSON implements json.Marshaler with secrets and endpoint URLs redacted.
+func (c Config) MarshalJSON() ([]byte, error) {
+	return json.Marshal(c.String())
 }

@@ -69,7 +69,7 @@ Each delivery produces a `SendReport` (or error from `Send`). Inspect reports an
 
 - `report.IsSuccess()`, `report.IsFailure()`, `report.Result()`, `report.Error()`
 - `report.IsWithheld()` — true when FCM's 2xx reply echoed the access token and `Result()` holds `{"withheld": "the reply quoted the access token"}` instead of the raw reply
-- `report.WasSentToUnregisteredToken()` / `err.IsUnregisteredToken()` — true only for HTTP 404 with an `FcmError`-typed `UNREGISTERED` detail on a device token; use this to delete expired tokens
+- `report.WasSentToUnregisteredToken()` (and `NotificationFailed.IsUnregisteredToken()`) — true only for HTTP 404 with an `FcmError`-typed `UNREGISTERED` detail on a device token target (always false for topics or conditions); use these target-aware predicates when deleting stored device tokens. (`err.IsUnregisteredToken()` checks only the HTTP 404 + `UNREGISTERED` error detail without target context.)
 - `report.WasSentToUnknownToken()` / `err.IsUnknownToken()` — PHP's broader rule matching any HTTP 404 or `SenderIdMismatch` (note that `SenderIdMismatch` reports what FCM returned via detail or message text and does not distinguish project misconfiguration from an invalid device)
 - `report.TargetWasInvalid()` / `err.IsInvalidToken()` — matches PHP's regex `/((not.+valid)|invalid).+token/i` on the raw message before redaction
 - `report.MessageWasInvalid()` / `err.IsInvalidMessage()` — true for HTTP 400

@@ -209,7 +209,12 @@ func normalizeValue(v any) (any, error) {
 	switch x := v.(type) {
 	case nil:
 		return nil, nil
-	case bool, string, json.Number:
+	case bool, string:
+		return x, nil
+	case json.Number:
+		if !isValidJSONNumber(x.String()) {
+			return nil, ErrNotWritable
+		}
 		return x, nil
 	case *Object:
 		if x == nil {
@@ -445,9 +450,8 @@ func writeValue(buf *bytes.Buffer, v any) error {
 		return nil
 	case json.Number:
 		s := x.String()
-		if s == "" {
-			buf.WriteString("0")
-			return nil
+		if !isValidJSONNumber(s) {
+			return ErrNotWritable
 		}
 		buf.WriteString(s)
 		return nil
@@ -585,4 +589,51 @@ func phpEncode(o *Object) any {
 		return arr
 	}
 	return o
+}
+
+// isValidJSONNumber reports whether s is a single RFC 8259 JSON number literal
+// with no leading/trailing whitespace or injected JSON syntax.
+func isValidJSONNumber(s string) bool {
+	if len(s) == 0 {
+		return false
+	}
+	i := 0
+	if s[i] == '-' {
+		i++
+		if i >= len(s) {
+			return false
+		}
+	}
+	if s[i] == '0' {
+		i++
+	} else if s[i] >= '1' && s[i] <= '9' {
+		i++
+		for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+			i++
+		}
+	} else {
+		return false
+	}
+	if i < len(s) && s[i] == '.' {
+		i++
+		if i >= len(s) || s[i] < '0' || s[i] > '9' {
+			return false
+		}
+		for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+			i++
+		}
+	}
+	if i < len(s) && (s[i] == 'e' || s[i] == 'E') {
+		i++
+		if i < len(s) && (s[i] == '+' || s[i] == '-') {
+			i++
+		}
+		if i >= len(s) || s[i] < '0' || s[i] > '9' {
+			return false
+		}
+		for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+			i++
+		}
+	}
+	return i == len(s)
 }

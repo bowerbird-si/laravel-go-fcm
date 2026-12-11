@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -36,12 +37,13 @@ func signAssertion(account *ServiceAccount, audience string, now uint64) (string
 	lifetimeSecs := uint64(TokenLifetime.Seconds())
 	skewSecs := uint64(IssuedAtSkew.Seconds())
 
+	// Matches google/auth v1.56.0 byte-for-byte (testdata/conformance/token.json#token:request):
+	// iat is backdated by IssuedAtSkew (60s) and exp is now + TokenLifetime (3600s).
 	exp := saturatingAddUint64(now, lifetimeSecs)
 	var iat uint64
 	if now > skewSecs {
 		iat = now - skewSecs
 	}
-
 	claims := NewObject(
 		Field{Key: "iss", Value: account.clientEmail},
 		Field{Key: "exp", Value: json.Number(fmt.Sprintf("%d", exp))},
@@ -87,25 +89,31 @@ type cachedToken struct {
 
 type tokenCache struct {
 	mu    sync.Mutex
+	gen   uint64
 	entry *cachedToken
 }
 
-func (c *tokenCache) get(now uint64) (string, bool) {
+func (c *tokenCache) get(now uint64) (string, uint64, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.entry == nil {
-		return "", false
+		return "", c.gen, false
 	}
 	margin := uint64(RefreshMargin.Seconds())
 	if saturatingAddUint64(now, margin) < c.entry.expiresAt {
-		return string(c.entry.token), true
+		return string(c.entry.token), c.gen, true
 	}
-	return "", false
+	return "", c.gen, false
 }
 
-func (c *tokenCache) set(token string, expiresAt uint64) {
+// setIfGen stores token only if no invalidation occurred since expectedGen was
+// observed, preventing an in-flight token exchange from reinstating a refused token.
+func (c *tokenCache) setIfGen(expectedGen uint64, token string, expiresAt uint64) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.gen != expectedGen {
+		return
+	}
 	if c.entry != nil {
 		clear(c.entry.token)
 	}
@@ -115,10 +123,14 @@ func (c *tokenCache) set(token string, expiresAt uint64) {
 	}
 }
 
+// invalidate bumps the cache generation so in-flight exchanges started before
+// a refusal cannot reinstate the refused token, and clears any matching entry
+// using a constant-time comparison.
 func (c *tokenCache) invalidate(token string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.entry != nil && string(c.entry.token) == token {
+	c.gen++
+	if c.entry != nil && subtle.ConstantTimeCompare(c.entry.token, []byte(token)) == 1 {
 		clear(c.entry.token)
 		c.entry = nil
 	}

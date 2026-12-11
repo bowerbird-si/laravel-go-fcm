@@ -108,11 +108,11 @@ func ParseServiceAccount(data []byte) (*ServiceAccount, error) {
 // returning. Neither file errors nor parse errors repeat path.
 func ReadServiceAccountFile(path string) (*ServiceAccount, error) {
 	data, err := os.ReadFile(path)
+	defer clear(data)
 	if err != nil {
 		// Never include path in the error: a caller may have passed JSON where a path belongs.
 		return nil, ErrCredentialsFile
 	}
-	defer clear(data)
 	return ParseServiceAccount(data)
 }
 

@@ -105,17 +105,52 @@ func (s *Service) SendMulticast(ctx context.Context, message fcm.Message, tokens
 	return sender.SendMulticast(ctx, message, tokens)
 }
 
-// SendAll sends each message to its own target using the sender named on the
-// first message (or the default sender when empty).
+// SendAll sends each message to its own target through the sender selected by
+// each message's [fcm.Message.UsingClient] (or the default sender), preserving
+// input order in the returned report. All sender names are resolved before any
+// request is sent so a missing sender fails the batch cleanly.
 func (s *Service) SendAll(ctx context.Context, messages []fcm.Message) (fcm.MulticastSendReport, error) {
 	if len(messages) == 0 {
 		return fcm.NewMulticastSendReport(nil), nil
 	}
-	sender, err := s.senderFor(messages[0])
-	if err != nil {
-		return fcm.MulticastSendReport{}, err
+	type senderGroup struct {
+		sender  fcm.Sender
+		indices []int
+		msgs    []fcm.Message
 	}
-	return sender.SendAll(ctx, messages)
+	var groups []*senderGroup
+	byName := make(map[string]*senderGroup)
+	for i, msg := range messages {
+		name, _ := msg.ClientName()
+		g, exists := byName[name]
+		if !exists {
+			sender, err := s.Sender(name)
+			if err != nil {
+				return fcm.MulticastSendReport{}, err
+			}
+			g = &senderGroup{sender: sender}
+			byName[name] = g
+			groups = append(groups, g)
+		}
+		g.indices = append(g.indices, i)
+		g.msgs = append(g.msgs, msg)
+	}
+
+	items := make([]fcm.SendReport, len(messages))
+	for _, g := range groups {
+		rep, err := g.sender.SendAll(ctx, g.msgs)
+		if err != nil {
+			return fcm.MulticastSendReport{}, err
+		}
+		repItems := rep.Items()
+		if len(repItems) != len(g.indices) {
+			return fcm.MulticastSendReport{}, &fcm.ResponseError{Peer: "FCM", Reason: "report count mismatch"}
+		}
+		for j, origIdx := range g.indices {
+			items[origIdx] = repItems[j]
+		}
+	}
+	return fcm.NewMulticastSendReport(items), nil
 }
 
 // SendToTopic sends message exclusively to topic (stripping token, condition,
