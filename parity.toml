@@ -10,387 +10,737 @@ license = "MIT"
 url = "https://github.com/laravel-notification-channels/fcm"
 
 [fixtures]
-# The fixtures come from their owner, another port of the same package. `scripts/kit parity sync`
+# The fixtures come from their owner, laravel-rust-fcm v0.1.0. `scripts/kit parity sync`
 # copies them into `path` and copies the owner's count here; the owner's ability ids are shared.
 count = 194
 source = "github.com/bowerbird-si/laravel-rust-fcm@bd40006304a02279b52e6d11ca20a24eeb439955:conformance/fixtures"
 path = "testdata/conformance"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-11
-
-# The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
-# row's status and tests for this port; the ids stay the owner's.
 
 [[ability]]
 id = "message.create"
 upstream = "new FcmMessage(...$args) / FcmMessage::create(...$args)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "testdata/conformance/message.json#message:create:empty",
+  "testdata/conformance/message.json#message:create:all-arguments",
+  "testdata/conformance/message.json#message:create:null-arguments",
+]
 
 [[ability]]
 id = "message.name"
 upstream = "FcmMessage::name(?string $name)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "testdata/conformance/message.json#message:name:set",
+  "testdata/conformance/message.json#message:name:unset",
+  "testdata/conformance/message.json#message:name:zero-string",
+]
 
 [[ability]]
 id = "message.token"
 upstream = "FcmMessage::token(?string $token)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "testdata/conformance/message.json#message:token:set",
+  "testdata/conformance/message.json#message:token:zero-string",
+]
 
 [[ability]]
 id = "message.topic"
 upstream = "FcmMessage::topic(?string $topic)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "testdata/conformance/message.json#message:topic:set",
+]
 
 [[ability]]
 id = "message.condition"
 upstream = "FcmMessage::condition(?string $condition)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "testdata/conformance/message.json#message:condition:set",
+]
 
 [[ability]]
 id = "message.data"
 upstream = "data(?array $data): replaces the data and refuses a value that is not a string"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "testdata/conformance/message.json#message:data:set",
+  "testdata/conformance/message.json#message:data:replaced",
+  "testdata/conformance/message.json#message:data:non-string-value",
+]
 
 [[ability]]
 id = "message.custom"
 upstream = "custom(?array $custom = []): replaces every custom option"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "testdata/conformance/message.json#message:custom:set",
+  "testdata/conformance/message.json#message:custom:replaced",
+  "testdata/conformance/message.json#message:custom:overrides-token",
+]
 
 [[ability]]
 id = "message.android"
 upstream = "android(?array $options = []): custom['android']"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "testdata/conformance/message.json#message:android:set",
+  "testdata/conformance/message.json#message:android:keeps-its-place",
+  "testdata/conformance/message.json#message:android:empty",
+]
 
 [[ability]]
 id = "message.ios"
 upstream = "ios(?array $options = []): custom['apns']"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "testdata/conformance/message.json#message:ios:set",
+  "testdata/conformance/message.json#message:ios:replaces-its-own",
+]
 
 [[ability]]
 id = "message.using-client"
 upstream = "usingClient(Messaging $client): the message names the client that sends it"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceChannel",
+  "laravelfcm/conformance_test.go::TestConformanceTopicChannel",
+  "laravelfcm/cookbook_test.go::TestCookbookMultiDeviceAndNamedSenderAndTopics",
+  "testdata/conformance/channel.json#channel:send:custom-client",
+  "testdata/conformance/topic-channel.json#topic-channel:send:custom-client",
+]
 
 [[ability]]
 id = "message.to-array"
 upstream = "toArray(): key order, and array_filter dropping falsy values"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "client_test.go::TestMessageBuilderOrderAndClearing",
+  "testdata/conformance/message.json#message:create:falsy-arguments",
+  "testdata/conformance/message.json#message:custom:falsy-values",
+  "testdata/conformance/message.json#message:readme-example",
+]
 
 [[ability]]
 id = "message.json-serialize"
 upstream = "jsonSerialize(): the same array, so json_encode($message) writes the same JSON"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "testdata/conformance/message.json#message:readme-example",
+]
 
 [[ability]]
 id = "message.notification"
 upstream = "FcmMessage::notification(Notification $notification): the notification the device shows"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "testdata/conformance/message.json#message:create:notification-only",
+  "testdata/conformance/message.json#message:notification:set",
+  "testdata/conformance/message.json#message:notification:replaced",
+]
 
 [[ability]]
 id = "message.nullable-setters"
 upstream = "name(), token(), topic(), condition(), android() and ios() take null to empty the field. data(null) and custom(null) throw, in data() and in toArray(), and are no model"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "client_test.go::TestMessageBuilderOrderAndClearing",
+  "testdata/conformance/message.json#message:name:unset",
+]
 
 [[ability]]
 id = "notification.nullable-setters"
 upstream = "title(), body() and image() take null to empty the field"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceNotifications",
+  "client_test.go::TestNotificationClearingAndAccessors",
+  "testdata/conformance/notification.json#notification:title:unset",
+]
 
 [[ability]]
 id = "message.properties"
 upstream = "The public properties $name to $client, read and written directly"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Message fields are unexported so values stay immutable and fluent setters enforce types. ToObject() and ToJSON() expose the serialized payload."
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "client_test.go::TestMessageBuilderOrderAndClearing",
+]
 
 [[ability]]
 id = "message.macroable"
 upstream = "Macroable: macro(), mixin(), hasMacro(), flushMacros(), __call(), __callStatic()"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Go has no runtime method macros. Custom(), Android(), IOS(), and Webpush() accept any *fcm.Object, map[string]any, json.RawMessage, or struct."
+tests = [
+  "client_test.go::TestMessageBuilderOrderAndClearing",
+]
 
 [[ability]]
 id = "notification.create"
 upstream = "new Notification(...$args) / Notification::create(...$args)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceNotifications",
+  "testdata/conformance/notification.json#notification:create:empty",
+  "testdata/conformance/notification.json#notification:create:all-arguments",
+]
 
 [[ability]]
 id = "notification.title"
 upstream = "Notification::title(?string $title)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceNotifications",
+  "testdata/conformance/notification.json#notification:title:set",
+  "testdata/conformance/notification.json#notification:title:empty-string",
+]
 
 [[ability]]
 id = "notification.body"
 upstream = "Notification::body(?string $body)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceNotifications",
+  "testdata/conformance/notification.json#notification:body:set",
+  "testdata/conformance/notification.json#notification:body:zero-string",
+]
 
 [[ability]]
 id = "notification.image"
 upstream = "Notification::image(?string $image)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceNotifications",
+  "testdata/conformance/notification.json#notification:image:set",
+  "testdata/conformance/notification.json#notification:create:image-only",
+]
 
 [[ability]]
 id = "notification.to-array"
 upstream = "Notification::toArray()"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceNotifications",
+  "testdata/conformance/notification.json#notification:order",
+  "testdata/conformance/notification.json#notification:create:falsy-arguments",
+  "testdata/conformance/notification.json#notification:multiline",
+]
 
 [[ability]]
 id = "notification.properties"
 upstream = "The public properties $title, $body, $image"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Notification fields are unexported: fluent setters Title(), Body(), Image(), and Clear() build modified copies, and TitleValue(), BodyValue(), and ImageValue() read them."
+tests = [
+  "client_test.go::TestNotificationClearingAndAccessors",
+]
 
 [[ability]]
 id = "resource.create"
 upstream = "FcmResource::create(...$args) and its abstract toArray(): the base a resource of one's own extends"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Go has no inheritance. Custom(), Android(), IOS(), and Webpush() accept any struct, map[string]any, or *fcm.Object that encodes to a JSON object."
+tests = [
+  "conformance_test.go::TestConformanceMessages",
+  "testdata/conformance/message.json#message:custom:set",
+]
 
 [[ability]]
 id = "channel.construct"
 upstream = "new FcmChannel(Dispatcher $events, Messaging $client)"
-status = "planned"
+status = "diverged"
 core = false
+reason = "laravelfcm.Package registers laravelfcm.Channel and the *laravelfcm.Service on the Laravel for Go application; the channel resolves the service and dispatches events from ctx."
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceChannel",
+  "laravelfcm/laravelfcm_test.go::TestPackageReusableAcrossParallelApplications",
+]
 
 [[ability]]
 id = "channel.tokens-per-request"
 upstream = "FcmChannel::TOKENS_PER_REQUEST = 500: the tokens are sent in chunks"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceChannel",
+  "client_test.go::TestClient501TokensUsesTwoRounds",
+  "testdata/conformance/channel.json#channel:send:exactly-500-tokens",
+  "testdata/conformance/channel.json#channel:send:501-tokens",
+]
 
 [[ability]]
 id = "channel.send"
 upstream = "FcmChannel::send(mixed $notifiable, Notification $notification)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceChannel",
+  "laravelfcm/cookbook_test.go::TestCookbookMultiDeviceAndNamedSenderAndTopics",
+  "testdata/conformance/channel.json#channel:send:one-token",
+  "testdata/conformance/channel.json#channel:send:route-two-tokens",
+]
 
 [[ability]]
 id = "channel.send.return"
 upstream = "send() returns a Collection of MulticastSendReport, one per chunk"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Laravel for Go notification channels return only error. Call laravelfcm.SendMulticast (or Client.SendMulticast) directly when you need the MulticastSendReport; channel failures dispatch NotificationFailed events."
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceChannel",
+  "laravelfcm/cookbook_test.go::TestCookbookMultiDeviceAndNamedSenderAndTopics",
+]
 
 [[ability]]
 id = "channel.send.route"
 upstream = "routeNotificationForFcm(): a token or an array of them; none, and PHP returns null"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceChannel",
+  "testdata/conformance/channel.json#channel:send:route-null",
+  "testdata/conformance/channel.json#channel:send:route-two-tokens",
+  "testdata/conformance/channel.json#channel:send:no-route-method",
+]
 
 [[ability]]
 id = "channel.send.tokens"
 upstream = "Tokens that are '' are left out; when none are left, InvalidArgument escapes send()"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceChannel",
+  "laravelfcm/conformance_test.go::TestConformanceChannelFailures",
+  "testdata/conformance/errors.json#errors:channel:only-an-empty-token",
+  "testdata/conformance/errors.json#errors:channel:empty-token-in-the-route",
+]
 
 [[ability]]
 id = "channel.send.custom-client"
 upstream = "$message->client ?? $this->client"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceChannel",
+  "laravelfcm/laravelfcm_test.go::TestQueuedNotificationsRoundTripBothChannels",
+  "testdata/conformance/channel.json#channel:send:custom-client",
+]
 
 [[ability]]
 id = "channel.check-report-for-failures"
 upstream = "checkReportForFailures(): one event per failed SendReport, in every chunk"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceChannel",
+  "laravelfcm/laravelfcm_test.go::TestCookbookForgetExpiredTokensListener",
+  "testdata/conformance/channel.json#channel:send:one-failure",
+  "testdata/conformance/channel.json#channel:send:two-failures",
+  "testdata/conformance/channel.json#channel:send:failures-in-two-chunks",
+]
 
 [[ability]]
 id = "channel.dispatch-failed-notification"
 upstream = "NotificationFailed($notifiable, $notification, FcmChannel::class, ['report' => $report])"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Laravel for Go passes only the route and message to a channel, not the notifiable or notification value. laravelfcm.NotificationFailed carries Channel, Target, and Report so listeners look up devices by Token()."
+tests = [
+  "laravelfcm/laravelfcm_test.go::TestCookbookForgetExpiredTokensListener",
+  "laravelfcm/conformance_test.go::TestConformanceChannelFailures",
+  "testdata/conformance/errors.json#errors:channel:two-tokens-one-fails",
+]
 
 [[ability]]
 id = "topic-channel.construct"
 upstream = "new FcmTopicChannel(Dispatcher $events, Messaging $client)"
-status = "planned"
+status = "diverged"
 core = false
+reason = "laravelfcm.Package registers laravelfcm.TopicChannel (dispatched by the distinct laravelfcm.TopicMessage type required by go.laravel.com/notification) and resolves the service and event dispatcher from ctx."
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceTopicChannel",
+]
 
 [[ability]]
 id = "topic-channel.send"
 upstream = "FcmTopicChannel::send(): the anonymous route's topic, else the message's own"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceTopicChannel",
+  "laravelfcm/cookbook_test.go::TestCookbookMultiDeviceAndNamedSenderAndTopics",
+  "testdata/conformance/topic-channel.json#topic-channel:send:anonymous-route",
+  "testdata/conformance/topic-channel.json#topic-channel:send:message-topic",
+  "testdata/conformance/topic-channel.json#topic-channel:send:anonymous-route-overrides-message-topic",
+  "testdata/conformance/topic-channel.json#topic-channel:send:model-route-method-ignored",
+]
 
 [[ability]]
 id = "topic-channel.send.route-wins"
 upstream = "$message->topic($topic), then send(): the message goes on the wire as it stands, a token or a condition its options name included"
-status = "planned"
+status = "diverged"
 core = false
+reason = "SendToTopic strips token, condition, and fid and replaces topic so the resolved topic is the only target on the wire and message options cannot redirect delivery."
+tests = [
+  "client_test.go::TestClientSendAllAndSendToTopic",
+  "laravelfcm/laravelfcm_test.go::TestSafetyTopicRouteWinsAndRefusedTokenRecovers",
+]
 
 [[ability]]
 id = "topic-channel.send.return"
 upstream = "send() returns what the client returned: FCM's reply as an array"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Laravel for Go notification channels return only error. Call laravelfcm.SendToTopic (or Client.SendToTopic) directly when you need FCM's decoded reply."
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceTopicChannel",
+  "laravelfcm/cookbook_test.go::TestCookbookMultiDeviceAndNamedSenderAndTopics",
+]
 
 [[ability]]
 id = "topic-channel.send.no-topic"
 upstream = "No topic, or one that is empty: PHP returns null"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceTopicChannel",
+  "testdata/conformance/topic-channel.json#topic-channel:send:model-without-topic",
+  "testdata/conformance/topic-channel.json#topic-channel:send:anonymous-without-route",
+  "testdata/conformance/topic-channel.json#topic-channel:send:anonymous-route-empty-string",
+  "testdata/conformance/topic-channel.json#topic-channel:send:anonymous-route-zero-string",
+]
 
 [[ability]]
 id = "topic-channel.send.custom-client"
 upstream = "$message->client ?? $this->client"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceTopicChannel",
+  "testdata/conformance/topic-channel.json#topic-channel:send:custom-client",
+]
 
 [[ability]]
 id = "topic-channel.dispatch-failed-notification"
 upstream = "NotificationFailed(..., FcmTopicChannel::class, ['exception' => $e]), then null"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The channel returns nil and dispatches laravelfcm.NotificationFailed carrying Channel, Target (the topic), and Err (*fcm.SendError), without the notifiable or notification value."
+tests = [
+  "laravelfcm/conformance_test.go::TestConformanceChannelFailures",
+  "testdata/conformance/errors.json#errors:topic-channel:not-found",
+  "testdata/conformance/errors.json#errors:topic-channel:network-error",
+]
 
 [[ability]]
 id = "client.send"
 upstream = "Kreait\\Firebase\\Contract\\Messaging::send($message): one request, FCM's reply as an array"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceWire",
+  "testdata/conformance/wire.json#wire:send:alert",
+  "testdata/conformance/wire.json#wire:send:no-target",
+  "testdata/conformance/wire.json#wire:send:validate-only",
+]
 
 [[ability]]
 id = "client.send-all"
 upstream = "Messaging::sendAll($messages, bool $validateOnly = false): each message to its own target, one request each, one report each"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Client.SendAll sends every message to its own target without a validateOnly flag; Client.Validate checks one message at a time."
+tests = [
+  "client_test.go::TestClientSendAllAndSendToTopic",
+]
 
 [[ability]]
 id = "client.send-multicast"
 upstream = "Messaging::sendMulticast($message, $tokens): one request per token, its target replaced"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceWire",
+  "client_test.go::TestClientMulticastChunksConcurrencyAndOrder",
+  "testdata/conformance/wire.json#wire:multicast:three-tokens",
+  "testdata/conformance/wire.json#wire:multicast:only-empty-tokens",
+  "testdata/conformance/wire.json#wire:multicast:no-tokens",
+  "testdata/conformance/wire.json#wire:multicast:duplicate-tokens",
+]
 
 [[ability]]
 id = "client.apns-push-type"
 upstream = "SetApnsPushTypeIfNeeded: apns.headers.apns-push-type"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceWire",
+  "testdata/conformance/wire.json#wire:send:alert",
+  "testdata/conformance/wire.json#wire:send:data-only",
+  "testdata/conformance/wire.json#wire:send:apns-push-type-in-another-case",
+]
 
 [[ability]]
 id = "client.apns-content-available"
 upstream = "SetApnsContentAvailableIfNeeded: aps.content-available = 1 on a data-only message"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceWire",
+  "testdata/conformance/wire.json#wire:send:data-only",
+  "testdata/conformance/wire.json#wire:send:apns-push-type-given-background",
+]
 
 [[ability]]
 id = "client.apns-normalise"
 upstream = "ApnsConfig::toArray() when a processor changes the message"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceWire",
+  "testdata/conformance/wire.json#wire:send:apns-unknown-keys-dropped",
+  "testdata/conformance/wire.json#wire:send:apns-null-values",
+  "testdata/conformance/wire.json#wire:send:apns-empty-sections",
+  "testdata/conformance/wire.json#wire:send:apns-headers-not-a-map",
+]
 
 [[ability]]
 id = "client.data-keys"
 upstream = "MessageData::fromArray(): reserved words, reserved prefixes, values that are strings"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceWire",
+  "client_test.go::TestDataReservedWordsAndPrefixes",
+  "testdata/conformance/wire.json#wire:send:reserved-data-key-from",
+  "testdata/conformance/wire.json#wire:send:reserved-data-prefix-google",
+  "testdata/conformance/wire.json#wire:send:reserved-words-elsewhere-in-the-key",
+  "testdata/conformance/wire.json#wire:send:custom-data-with-a-number",
+]
 
 [[ability]]
 id = "client.errors"
 upstream = "MessagingApiExceptionConverter: status to exception class, message, errors(), retryAfter()"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceErrors",
+  "security_test.go::TestSecretRedactionAcrossAllSpellings",
+  "testdata/conformance/errors.json#errors:send:400-not-a-valid-token",
+  "testdata/conformance/errors.json#errors:send:403-sender-id-mismatch-detail",
+  "testdata/conformance/errors.json#errors:send:403-sender-id-mismatch-untyped-detail",
+  "testdata/conformance/errors.json#errors:send:403-sender-id-mismatch-foreign-type",
+  "testdata/conformance/errors.json#errors:send:403-sender-id-mismatch-object-details",
+  "testdata/conformance/errors.json#errors:send:429-retry-after-date",
+  "testdata/conformance/errors.json#errors:send:502-html",
+  "testdata/conformance/errors.json#errors:send:503",
+]
 
 [[ability]]
 id = "client.errors.connection"
 upstream = "A network failure: ApiConnectionFailed"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceErrors",
+  "laravelfcm/conformance_test.go::TestConformanceChannelFailures",
+  "testdata/conformance/errors.json#errors:send:network-error",
+  "testdata/conformance/errors.json#errors:multicast:network-error",
+]
 
 [[ability]]
 id = "client.replies.redirect"
 upstream = "A 3xx reply with a JSON body: the fulfilled handler takes it for a success"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Only 2xx responses are treated as success. Redirects are disabled and any 3xx status fails with KindMessagingError; the status alone does not confirm delivery."
+tests = [
+  "security_test.go::TestRedirectNotFollowedAndOversizeReplyRejected",
+  "client_test.go::TestReadReplyAndRetryAfter",
+]
 
 [[ability]]
 id = "client.auth"
 upstream = "The service account's access token, cached by Google\\Auth\\FetchAuthTokenCache"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "conformance_test.go::TestConformanceToken",
+  "client_test.go::TestClientTokenCachingAndRefreshMargin",
+  "client_test.go::TestClientTokenMaxLifetimeCapAndClockEdge",
+  "testdata/conformance/token.json#token:request",
+  "testdata/conformance/token.json#token:error-reply",
+]
 
 [[ability]]
 id = "client.auth.refused-token"
 upstream = "FCM's 401: the report says AuthenticationError, and the cached token is kept"
-status = "planned"
+status = "diverged"
 core = false
+reason = "A 401 refusal (except THIRD_PARTY_AUTH_ERROR) drops the cached token and refreshes once; if a different token is issued, only the refused requests are retried once (at most two wire attempts). Same-token or failed refreshes do not retry, and accepted tokens must match RFC 6750 bearer syntax and are capped at 24h."
+tests = [
+  "client_test.go::TestClientRefusedTokenRetryAndInvalidation",
+  "security_test.go::TestSecretRedactionAcrossAllSpellings",
+  "laravelfcm/laravelfcm_test.go::TestSafetyTopicRouteWinsAndRefusedTokenRecovers",
+  "testdata/conformance/errors.json#errors:send:401",
+]
 
 [[ability]]
 id = "client.auth.refresh-margin"
 upstream = "FetchAuthTokenCache asks again ten seconds before the cached token expires"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Cached tokens refresh 60 seconds before expiry (RefreshMargin) rather than 10 seconds to absorb clock skew."
+tests = [
+  "client_test.go::TestClientTokenCachingAndRefreshMargin",
+]
 
 [[ability]]
 id = "client.auth.scopes"
 upstream = "The assertion asks for the eight scopes of Kreait\\Firebase\\Factory::API_CLIENT_SCOPES"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The JWT assertion requests only https://www.googleapis.com/auth/firebase.messaging, the single scope needed to send FCM messages."
+tests = [
+  "conformance_test.go::TestConformanceToken",
+  "testdata/conformance/token.json#token:request-with-the-sdk-scopes",
+]
 
 [[ability]]
 id = "report.send-report"
 upstream = "SendReport: target(), isSuccess(), isFailure(), result(), error()"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceErrors",
+  "client_test.go::TestReportSortingAndPredicates",
+  "testdata/conformance/errors.json#errors:multicast:mixed-success-and-not-found",
+]
 
 [[ability]]
 id = "report.send-report.invalid-token"
 upstream = "SendReport::messageTargetWasInvalid()"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceErrors",
+  "client_test.go::TestInvalidTokenExpressionEdgeCases",
+  "testdata/conformance/errors.json#errors:multicast:invalid-token",
+]
 
 [[ability]]
 id = "report.send-report.invalid-message"
 upstream = "SendReport::messageWasInvalid()"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceErrors",
+  "testdata/conformance/errors.json#errors:send:400-unknown-field",
+  "testdata/conformance/errors.json#errors:multicast:invalid-token",
+]
 
 [[ability]]
 id = "report.send-report.unknown-token"
 upstream = "SendReport::messageWasSentToUnknownToken()"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceErrors",
+  "client_test.go::TestReportSortingAndPredicates",
+  "security_test.go::TestSecretRedactionAcrossAllSpellings",
+  "testdata/conformance/errors.json#errors:multicast:unknown-tokens",
+  "testdata/conformance/errors.json#errors:send:403-sender-id-mismatch-untyped-detail",
+  "testdata/conformance/errors.json#errors:send:403-sender-id-mismatch-foreign-type",
+]
 
 [[ability]]
 id = "report.send-report.message"
 upstream = "SendReport::message(): the message the report is of"
-status = "planned"
+status = "diverged"
 core = false
+reason = "SendReport carries Target, Result, and Error without cloning the original Message into every report item."
+tests = [
+  "conformance_test.go::TestConformanceErrors",
+  "client_test.go::TestReportSortingAndPredicates",
+]
 
 [[ability]]
 id = "report.multicast"
 upstream = "MulticastSendReport: getItems(), successes(), failures(), hasFailures(), count()"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceErrors",
+  "client_test.go::TestClientMulticastChunksConcurrencyAndOrder",
+  "laravelfcm/conformance_test.go::TestConformanceChannel",
+]
 
 [[ability]]
 id = "report.multicast.tokens"
 upstream = "MulticastSendReport: validTokens(), unknownTokens(), invalidTokens()"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "conformance_test.go::TestConformanceErrors",
+  "client_test.go::TestReportSortingAndPredicates",
+  "testdata/conformance/errors.json#errors:multicast:unknown-tokens",
+  "testdata/conformance/errors.json#errors:multicast:invalid-token",
+]
 
 [[ability]]
 id = "config.credentials"
 upstream = "FIREBASE_CREDENTIALS, read by kreait/laravel-firebase"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The PHP package reads no configuration of its own. laravelfcm reads FCM_CREDENTIALS (file path or JSON), FCM_SENDERS (comma-separated name=path), FCM_ENDPOINT, FCM_TOKEN_ENDPOINT, FCM_TIMEOUT, and FCM_CONNECT_TIMEOUT."
+tests = [
+  "laravelfcm/laravelfcm_test.go::TestWithoutCredentialsAppBootsOutsideProductionAndFailsOnSend",
+  "laravelfcm/laravelfcm_test.go::TestProductionBootRequiresUsableCredentialsAndRefusesFakes",
+  "laravelfcm/laravelfcm_test.go::TestInvalidSettingsStopBootInEveryEnvironment",
+  "laravelfcm/laravelfcm_test.go::TestCredentialsConfigAndServiceNeverLeakSecrets",
+]

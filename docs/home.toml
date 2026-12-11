@@ -1,0 +1,79 @@
+tagline = "Firebase Cloud Messaging push notifications for Go and Laravel for Go"
+lead = "Go port of `laravel-notification-channels/fcm` 6.2.0, tested against 194 shared PHP fixtures. Includes a standard-library-only message builder and FCM HTTP v1 client with OAuth2 JWT token caching, Laravel for Go notification channels, and an in-memory fake."
+install = "go get github.com/bowerbird-si/laravel-go-fcm"
+
+[[feature]]
+title = "Standard-library core"
+text = "The root `fcm` package imports only the Go standard library and builds on 32-bit `GOARCH=386`. Use it standalone or with Laravel for Go."
+
+[[feature]]
+title = "194 PHP parity fixtures"
+text = "Immutable `Message` and `Notification` builders match PHP's `toArray()` key order, falsy filtering, data validation, APNs processors, and error mapping."
+
+[[feature]]
+title = "FCM HTTP v1 with OAuth2 caching"
+text = "Signs RS256 service-account assertions for the `firebase.messaging` scope only, caches tokens with a 60s refresh margin and 24h cap, and retries refused 401 tokens once."
+
+[[feature]]
+title = "Two Laravel for Go channels"
+text = "`laravelfcm` registers `\"fcm\"` for multi-device multicast in 500-token rounds and `\"fcm-topic\"` for topic broadcasts, both queue-ready with `NotificationFailed` events."
+
+[[feature]]
+title = "Redacted credentials and replies"
+text = "Private keys and `Credentials` never print in logs or errors. Responses are capped at 64 KiB, redirects are disabled, and replies echoing tokens are redacted or withheld."
+
+[[feature]]
+title = "In-memory testing fake"
+text = "`fcmtest.New()` and `laravelfcm.Fake(client)` script per-token and per-topic FCM failures with no credentials or network calls, and production refuses fakes."
+
+[[example]]
+title = "Build an FCM message"
+text = "`fcm.Message` and `fcm.Notification` match PHP's key order and falsy filtering; `Payload()` validates data keys and adds APNs headers."
+lang = "go"
+code = '''
+message := fcm.NewMessage().
+	Token("a-device-token").
+	Notification(
+		fcm.NewNotification().
+			Title("Account Activated").
+			Body("Your account has been activated."),
+	).
+	Data(map[string]string{"user_id": "42"}).
+	Android(map[string]any{
+		"notification": map[string]any{"color": "#0A0A0A", "sound": "default"},
+	})
+
+raw, err := message.ToJSON()
+'''
+
+[[example]]
+title = "Laravel for Go channel and listener"
+text = "Install `laravelfcm.New()` in `bootstrap/app.go` and listen for `laravelfcm.NotificationFailed` to drop unregistered device tokens."
+lang = "go"
+code = '''
+laravel.Options{
+	Packages: []laravel.Package{laravelfcm.New()},
+	Listeners: []laravel.Listener{
+		laravel.Listen(func(ctx context.Context, e laravelfcm.NotificationFailed) error {
+			if token, ok := e.Token(); ok && e.IsUnregisteredToken() {
+				return deleteDeviceByToken(ctx, token)
+			}
+			return nil
+		}),
+	},
+}
+'''
+
+[[example]]
+title = "Test without credentials"
+text = "`laravelfcm.Fake(client)` runs only in `APP_ENV=testing` and scripts per-token or per-topic failures."
+lang = "go"
+code = '''
+fake := laravelfcm.Fake(client)
+fake.FailToken("expired-tok", fcmtest.FailureNotFound)
+events := eventtest.New(client)
+
+err := notification.Send(client.Context(), AccountActivated{}, &user)
+fake.AssertSentToToken(t, "good-tok")
+events.AssertDispatchedTimes[laravelfcm.NotificationFailed](1)
+'''
