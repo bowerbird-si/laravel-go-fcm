@@ -1,0 +1,985 @@
+{
+    "generator": "conformance/php/generate.php",
+    "php": "8.5.12",
+    "packages": {
+        "beste/clock": "4.0.0",
+        "beste/in-memory-cache": "1.6.0",
+        "beste/json": "1.8.0",
+        "brick/math": "1.0.0",
+        "carbonphp/carbon-doctrine-types": "3.2.1",
+        "cuyz/valinor": "2.8.0",
+        "dflydev/dot-access-data": "v3.0.3",
+        "doctrine/inflector": "2.1.1",
+        "doctrine/lexer": "3.0.3",
+        "egulias/email-validator": "4.0.5",
+        "fig/http-message-util": "1.1.5",
+        "firebase/php-jwt": "v7.3.0",
+        "google/auth": "v1.56.0",
+        "google/cloud-core": "v1.75.0",
+        "google/cloud-storage": "v2.8.0",
+        "google/common-protos": "4.15.0",
+        "google/gax": "v1.52.1",
+        "google/grpc-gcp": "0.5.0",
+        "google/longrunning": "0.9.1",
+        "google/protobuf": "v5.37.0",
+        "grpc/grpc": "1.86.0",
+        "guzzlehttp/guzzle": "8.7.0",
+        "guzzlehttp/promises": "3.2.0",
+        "guzzlehttp/psr7": "3.6.1",
+        "illuminate/broadcasting": "v13.46.0",
+        "illuminate/bus": "v13.46.0",
+        "illuminate/collections": "v13.46.0",
+        "illuminate/conditionable": "v13.46.0",
+        "illuminate/console": "v13.46.0",
+        "illuminate/container": "v13.46.0",
+        "illuminate/contracts": "v13.46.0",
+        "illuminate/database": "v13.46.0",
+        "illuminate/events": "v13.46.0",
+        "illuminate/filesystem": "v13.46.0",
+        "illuminate/macroable": "v13.46.0",
+        "illuminate/mail": "v13.46.0",
+        "illuminate/notifications": "v13.46.0",
+        "illuminate/pipeline": "v13.46.0",
+        "illuminate/queue": "v13.46.0",
+        "illuminate/reflection": "v13.46.0",
+        "illuminate/support": "v13.46.0",
+        "illuminate/view": "v13.46.0",
+        "kreait/firebase-php": "8.8.0",
+        "kreait/firebase-tokens": "5.6.2",
+        "kreait/laravel-firebase": "7.3.0",
+        "laravel-notification-channels/fcm": "6.2.0",
+        "laravel/prompts": "v0.3.29",
+        "laravel/serializable-closure": "v2.2.0",
+        "lcobucci/jwt": "5.7.0",
+        "league/commonmark": "2.10.12",
+        "league/config": "v1.2.0",
+        "monolog/monolog": "3.13.0",
+        "mtdowling/jmespath.php": "2.11.0",
+        "nesbot/carbon": "3.15.2",
+        "nette/schema": "v1.4.0",
+        "nette/utils": "v4.1.6",
+        "nunomaduro/termwind": "v2.4.1",
+        "psr/cache": "3.0.0",
+        "psr/clock": "1.0.0",
+        "psr/container": "2.0.2",
+        "psr/event-dispatcher": "1.0.0",
+        "psr/http-client": "1.0.3",
+        "psr/http-factory": "1.1.0",
+        "psr/http-message": "2.0",
+        "psr/log": "3.0.2",
+        "psr/simple-cache": "3.0.0",
+        "ramsey/collection": "2.1.1",
+        "ramsey/uuid": "4.10.0",
+        "rize/uri-template": "0.4.2",
+        "symfony/cache": "v8.2.1",
+        "symfony/cache-contracts": "v3.8.1",
+        "symfony/clock": "v8.2.0",
+        "symfony/console": "v8.2.1",
+        "symfony/css-selector": "v8.2.1",
+        "symfony/deprecation-contracts": "v3.8.1",
+        "symfony/event-dispatcher": "v8.2.1",
+        "symfony/event-dispatcher-contracts": "v3.8.1",
+        "symfony/finder": "v8.2.1",
+        "symfony/mailer": "v8.2.1",
+        "symfony/mime": "v8.2.1",
+        "symfony/polyfill-ctype": "v1.37.0",
+        "symfony/polyfill-deepclone": "v1.44.1",
+        "symfony/polyfill-intl-grapheme": "v1.44.1",
+        "symfony/polyfill-intl-idn": "v1.43.0",
+        "symfony/polyfill-intl-normalizer": "v1.43.0",
+        "symfony/polyfill-mbstring": "v1.44.1",
+        "symfony/polyfill-php80": "v1.43.0",
+        "symfony/polyfill-php82": "v1.43.0",
+        "symfony/polyfill-php84": "v1.43.0",
+        "symfony/polyfill-php85": "v1.44.0",
+        "symfony/polyfill-php86": "v1.44.1",
+        "symfony/polyfill-time": "v1.42.0",
+        "symfony/process": "v8.2.1",
+        "symfony/service-contracts": "v3.8.1",
+        "symfony/string": "v8.2.1",
+        "symfony/translation": "v8.2.1",
+        "symfony/translation-contracts": "v3.8.1",
+        "symfony/var-exporter": "v8.2.0",
+        "tijsverkoyen/css-to-inline-styles": "v2.4.0",
+        "voku/portable-ascii": "2.1.1"
+    },
+    "group": "topic-channel",
+    "cases": [
+        {
+            "id": "topic-channel:send:anonymous-route",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "news",
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "returns": {
+                                    "name": "projects/conformance-synthetic-project/messages/1"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": {
+                    "name": "projects/conformance-synthetic-project/messages/1"
+                },
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "news"
+                            }
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "topic-channel:send:anonymous-route-overrides-message-topic",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "news",
+                "message": {
+                    "calls": [
+                        [
+                            "topic",
+                            "sports"
+                        ]
+                    ]
+                },
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "returns": {
+                                    "name": "projects/conformance-synthetic-project/messages/1"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": {
+                    "name": "projects/conformance-synthetic-project/messages/1"
+                },
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "news"
+                            }
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "topic-channel:send:message-topic",
+            "in": {
+                "notifiable": "model",
+                "message": {
+                    "calls": [
+                        [
+                            "topic",
+                            "sports"
+                        ]
+                    ]
+                },
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "returns": {
+                                    "name": "projects/conformance-synthetic-project/messages/1"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": {
+                    "name": "projects/conformance-synthetic-project/messages/1"
+                },
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "sports"
+                            }
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "topic-channel:send:message-topic-beside-a-token",
+            "in": {
+                "notifiable": "model",
+                "message": {
+                    "calls": [
+                        [
+                            "topic",
+                            "sports"
+                        ],
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "returns": {
+                                    "name": "projects/conformance-synthetic-project/messages/1"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": {
+                    "name": "projects/conformance-synthetic-project/messages/1"
+                },
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "token": "token",
+                                "topic": "sports"
+                            }
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "topic-channel:send:custom-client",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "breaking-news",
+                "message": {
+                    "client": "custom"
+                },
+                "clients": {
+                    "default": [],
+                    "custom": {
+                        "send": [
+                            {
+                                "returns": {
+                                    "name": "projects/conformance-synthetic-project/messages/2"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": {
+                    "name": "projects/conformance-synthetic-project/messages/2"
+                },
+                "calls": {
+                    "default": [],
+                    "custom": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "breaking-news"
+                            }
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "topic-channel:send:anonymous-without-route",
+            "in": {
+                "notifiable": "anonymous",
+                "route": null
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": []
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "topic-channel:send:model-without-topic",
+            "in": {
+                "notifiable": "model"
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": []
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "topic-channel:send:anonymous-route-empty-string",
+            "in": {
+                "notifiable": "anonymous",
+                "route": ""
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": []
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "topic-channel:send:anonymous-route-zero-string",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "0"
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": []
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "topic-channel:send:model-route-method-ignored",
+            "in": {
+                "notifiable": "topic-routed"
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": []
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "topic-channel:send:message-topic-zero-string",
+            "in": {
+                "notifiable": "model",
+                "message": {
+                    "calls": [
+                        [
+                            "topic",
+                            "0"
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": []
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "topic-channel:send:failure-dispatches-event",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "error-topic",
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "throws": {
+                                    "class": "MessagingError",
+                                    "message": "Test error"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "error-topic"
+                            }
+                        }
+                    ]
+                },
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmTopicChannel",
+                        "notifiable": "Illuminate\\Notifications\\AnonymousNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "exception"
+                        ],
+                        "report": null,
+                        "exception": {
+                            "class": "Kreait\\Firebase\\Exception\\Messaging\\MessagingError",
+                            "message": "Test error",
+                            "errors": [],
+                            "retry_after_seconds": null
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "topic-channel:send:failure-not-found",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "error-topic",
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "throws": {
+                                    "class": "NotFound",
+                                    "message": "Requested entity was not found."
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "error-topic"
+                            }
+                        }
+                    ]
+                },
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmTopicChannel",
+                        "notifiable": "Illuminate\\Notifications\\AnonymousNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "exception"
+                        ],
+                        "report": null,
+                        "exception": {
+                            "class": "Kreait\\Firebase\\Exception\\Messaging\\NotFound",
+                            "message": "Requested entity was not found.",
+                            "errors": [],
+                            "retry_after_seconds": null
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "topic-channel:send:failure-sender-id-mismatch",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "error-topic",
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "throws": {
+                                    "class": "SenderIdMismatch",
+                                    "message": "SenderId mismatch"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "error-topic"
+                            }
+                        }
+                    ]
+                },
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmTopicChannel",
+                        "notifiable": "Illuminate\\Notifications\\AnonymousNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "exception"
+                        ],
+                        "report": null,
+                        "exception": {
+                            "class": "Kreait\\Firebase\\Exception\\Messaging\\SenderIdMismatch",
+                            "message": "SenderId mismatch",
+                            "errors": [],
+                            "retry_after_seconds": null
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "topic-channel:send:failure-quota-exceeded",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "error-topic",
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "throws": {
+                                    "class": "QuotaExceeded",
+                                    "message": "Quota exceeded",
+                                    "retry_after_seconds": 120
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "error-topic"
+                            }
+                        }
+                    ]
+                },
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmTopicChannel",
+                        "notifiable": "Illuminate\\Notifications\\AnonymousNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "exception"
+                        ],
+                        "report": null,
+                        "exception": {
+                            "class": "Kreait\\Firebase\\Exception\\Messaging\\QuotaExceeded",
+                            "message": "Quota exceeded",
+                            "errors": [],
+                            "retry_after_seconds": 120
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "topic-channel:send:failure-invalid-message",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "error-topic",
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "throws": {
+                                    "class": "InvalidMessage",
+                                    "message": "Invalid argument"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "error-topic"
+                            }
+                        }
+                    ]
+                },
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmTopicChannel",
+                        "notifiable": "Illuminate\\Notifications\\AnonymousNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "exception"
+                        ],
+                        "report": null,
+                        "exception": {
+                            "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidMessage",
+                            "message": "Invalid argument",
+                            "errors": [],
+                            "retry_after_seconds": null
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "topic-channel:send:failure-authentication-error",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "error-topic",
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "throws": {
+                                    "class": "AuthenticationError",
+                                    "message": "Permission denied"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "error-topic"
+                            }
+                        }
+                    ]
+                },
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmTopicChannel",
+                        "notifiable": "Illuminate\\Notifications\\AnonymousNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "exception"
+                        ],
+                        "report": null,
+                        "exception": {
+                            "class": "Kreait\\Firebase\\Exception\\Messaging\\AuthenticationError",
+                            "message": "Permission denied",
+                            "errors": [],
+                            "retry_after_seconds": null
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "topic-channel:send:failure-server-unavailable",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "error-topic",
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "throws": {
+                                    "class": "ServerUnavailable",
+                                    "message": "Unavailable",
+                                    "retry_after_seconds": 30
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "error-topic"
+                            }
+                        }
+                    ]
+                },
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmTopicChannel",
+                        "notifiable": "Illuminate\\Notifications\\AnonymousNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "exception"
+                        ],
+                        "report": null,
+                        "exception": {
+                            "class": "Kreait\\Firebase\\Exception\\Messaging\\ServerUnavailable",
+                            "message": "Unavailable",
+                            "errors": [],
+                            "retry_after_seconds": 30
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "topic-channel:send:failure-api-connection",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "error-topic",
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "throws": {
+                                    "class": "ApiConnectionFailed",
+                                    "message": "Unable to connect to the API: cURL error 7"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "error-topic"
+                            }
+                        }
+                    ]
+                },
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmTopicChannel",
+                        "notifiable": "Illuminate\\Notifications\\AnonymousNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "exception"
+                        ],
+                        "report": null,
+                        "exception": {
+                            "class": "Kreait\\Firebase\\Exception\\Messaging\\ApiConnectionFailed",
+                            "message": "Unable to connect to the API: cURL error 7",
+                            "errors": [],
+                            "retry_after_seconds": null
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "topic-channel:send:failure-server-error",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "error-topic",
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "throws": {
+                                    "class": "ServerError",
+                                    "message": "Internal error"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "error-topic"
+                            }
+                        }
+                    ]
+                },
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmTopicChannel",
+                        "notifiable": "Illuminate\\Notifications\\AnonymousNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "exception"
+                        ],
+                        "report": null,
+                        "exception": {
+                            "class": "Kreait\\Firebase\\Exception\\Messaging\\ServerError",
+                            "message": "Internal error",
+                            "errors": [],
+                            "retry_after_seconds": null
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "topic-channel:send:failure-invalid-argument",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "error-topic",
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "throws": {
+                                    "class": "InvalidArgument",
+                                    "message": "The given message is missing a target"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": null,
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "error-topic"
+                            }
+                        }
+                    ]
+                },
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmTopicChannel",
+                        "notifiable": "Illuminate\\Notifications\\AnonymousNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "exception"
+                        ],
+                        "report": null,
+                        "exception": {
+                            "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidArgument",
+                            "message": "The given message is missing a target",
+                            "errors": [],
+                            "retry_after_seconds": null
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "topic-channel:send:non-messaging-exception-escapes",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "error-topic",
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "throws": {
+                                    "class": "FirebaseInvalidArgumentException",
+                                    "message": "'from' is a reserved word and can not be used as a key in FCM data payloads"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\InvalidArgumentException",
+                    "message": "'from' is a reserved word and can not be used as a key in FCM data payloads"
+                },
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "error-topic"
+                            }
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "topic-channel:send:returns-an-empty-array",
+            "in": {
+                "notifiable": "anonymous",
+                "route": "news",
+                "clients": {
+                    "default": {
+                        "send": [
+                            {
+                                "returns": []
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": [],
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send",
+                            "validate_only": false,
+                            "message": {
+                                "topic": "news"
+                            }
+                        }
+                    ]
+                },
+                "events": []
+            }
+        }
+    ]
+}

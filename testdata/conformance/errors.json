@@ -1,0 +1,2009 @@
+{
+    "generator": "conformance/php/generate.php",
+    "php": "8.5.12",
+    "packages": {
+        "beste/clock": "4.0.0",
+        "beste/in-memory-cache": "1.6.0",
+        "beste/json": "1.8.0",
+        "brick/math": "1.0.0",
+        "carbonphp/carbon-doctrine-types": "3.2.1",
+        "cuyz/valinor": "2.8.0",
+        "dflydev/dot-access-data": "v3.0.3",
+        "doctrine/inflector": "2.1.1",
+        "doctrine/lexer": "3.0.3",
+        "egulias/email-validator": "4.0.5",
+        "fig/http-message-util": "1.1.5",
+        "firebase/php-jwt": "v7.3.0",
+        "google/auth": "v1.56.0",
+        "google/cloud-core": "v1.75.0",
+        "google/cloud-storage": "v2.8.0",
+        "google/common-protos": "4.15.0",
+        "google/gax": "v1.52.1",
+        "google/grpc-gcp": "0.5.0",
+        "google/longrunning": "0.9.1",
+        "google/protobuf": "v5.37.0",
+        "grpc/grpc": "1.86.0",
+        "guzzlehttp/guzzle": "8.7.0",
+        "guzzlehttp/promises": "3.2.0",
+        "guzzlehttp/psr7": "3.6.1",
+        "illuminate/broadcasting": "v13.46.0",
+        "illuminate/bus": "v13.46.0",
+        "illuminate/collections": "v13.46.0",
+        "illuminate/conditionable": "v13.46.0",
+        "illuminate/console": "v13.46.0",
+        "illuminate/container": "v13.46.0",
+        "illuminate/contracts": "v13.46.0",
+        "illuminate/database": "v13.46.0",
+        "illuminate/events": "v13.46.0",
+        "illuminate/filesystem": "v13.46.0",
+        "illuminate/macroable": "v13.46.0",
+        "illuminate/mail": "v13.46.0",
+        "illuminate/notifications": "v13.46.0",
+        "illuminate/pipeline": "v13.46.0",
+        "illuminate/queue": "v13.46.0",
+        "illuminate/reflection": "v13.46.0",
+        "illuminate/support": "v13.46.0",
+        "illuminate/view": "v13.46.0",
+        "kreait/firebase-php": "8.8.0",
+        "kreait/firebase-tokens": "5.6.2",
+        "kreait/laravel-firebase": "7.3.0",
+        "laravel-notification-channels/fcm": "6.2.0",
+        "laravel/prompts": "v0.3.29",
+        "laravel/serializable-closure": "v2.2.0",
+        "lcobucci/jwt": "5.7.0",
+        "league/commonmark": "2.10.12",
+        "league/config": "v1.2.0",
+        "monolog/monolog": "3.13.0",
+        "mtdowling/jmespath.php": "2.11.0",
+        "nesbot/carbon": "3.15.2",
+        "nette/schema": "v1.4.0",
+        "nette/utils": "v4.1.6",
+        "nunomaduro/termwind": "v2.4.1",
+        "psr/cache": "3.0.0",
+        "psr/clock": "1.0.0",
+        "psr/container": "2.0.2",
+        "psr/event-dispatcher": "1.0.0",
+        "psr/http-client": "1.0.3",
+        "psr/http-factory": "1.1.0",
+        "psr/http-message": "2.0",
+        "psr/log": "3.0.2",
+        "psr/simple-cache": "3.0.0",
+        "ramsey/collection": "2.1.1",
+        "ramsey/uuid": "4.10.0",
+        "rize/uri-template": "0.4.2",
+        "symfony/cache": "v8.2.1",
+        "symfony/cache-contracts": "v3.8.1",
+        "symfony/clock": "v8.2.0",
+        "symfony/console": "v8.2.1",
+        "symfony/css-selector": "v8.2.1",
+        "symfony/deprecation-contracts": "v3.8.1",
+        "symfony/event-dispatcher": "v8.2.1",
+        "symfony/event-dispatcher-contracts": "v3.8.1",
+        "symfony/finder": "v8.2.1",
+        "symfony/mailer": "v8.2.1",
+        "symfony/mime": "v8.2.1",
+        "symfony/polyfill-ctype": "v1.37.0",
+        "symfony/polyfill-deepclone": "v1.44.1",
+        "symfony/polyfill-intl-grapheme": "v1.44.1",
+        "symfony/polyfill-intl-idn": "v1.43.0",
+        "symfony/polyfill-intl-normalizer": "v1.43.0",
+        "symfony/polyfill-mbstring": "v1.44.1",
+        "symfony/polyfill-php80": "v1.43.0",
+        "symfony/polyfill-php82": "v1.43.0",
+        "symfony/polyfill-php84": "v1.43.0",
+        "symfony/polyfill-php85": "v1.44.0",
+        "symfony/polyfill-php86": "v1.44.1",
+        "symfony/polyfill-time": "v1.42.0",
+        "symfony/process": "v8.2.1",
+        "symfony/service-contracts": "v3.8.1",
+        "symfony/string": "v8.2.1",
+        "symfony/translation": "v8.2.1",
+        "symfony/translation-contracts": "v3.8.1",
+        "symfony/var-exporter": "v8.2.0",
+        "tijsverkoyen/css-to-inline-styles": "v2.4.0",
+        "voku/portable-ascii": "2.1.1"
+    },
+    "group": "errors",
+    "cases": [
+        {
+            "id": "errors:send:400-not-a-valid-token",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 400,
+                    "headers": {
+                        "Content-Type": "application/json; charset=UTF-8"
+                    },
+                    "body": "{\"error\":{\"code\":400,\"message\":\"The registration token is not a valid FCM registration token.\",\"status\":\"INVALID_ARGUMENT\",\"details\":[{\"@type\":\"type.googleapis.com/google.firebase.fcm.v1.FcmError\",\"errorCode\":\"INVALID_ARGUMENT\"}]}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidMessage",
+                    "message": "The registration token is not a valid FCM registration token.",
+                    "errors": {
+                        "error": {
+                            "code": 400,
+                            "message": "The registration token is not a valid FCM registration token.",
+                            "status": "INVALID_ARGUMENT",
+                            "details": [
+                                {
+                                    "@type": "type.googleapis.com/google.firebase.fcm.v1.FcmError",
+                                    "errorCode": "INVALID_ARGUMENT"
+                                }
+                            ]
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:400-unknown-field",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 400,
+                    "body": "{\"error\":{\"code\":400,\"message\":\"Invalid JSON payload received. Unknown name \\\"titel\\\": Cannot find field.\",\"status\":\"INVALID_ARGUMENT\",\"details\":[{\"@type\":\"type.googleapis.com/google.protobuf.BadRequest\",\"fieldViolations\":[{\"field\":\"message.notification\",\"description\":\"Invalid JSON payload received. Unknown name \\\"titel\\\": Cannot find field.\"}]}]}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidMessage",
+                    "message": "Invalid JSON payload received. Unknown name \"titel\": Cannot find field.",
+                    "errors": {
+                        "error": {
+                            "code": 400,
+                            "message": "Invalid JSON payload received. Unknown name \"titel\": Cannot find field.",
+                            "status": "INVALID_ARGUMENT",
+                            "details": [
+                                {
+                                    "@type": "type.googleapis.com/google.protobuf.BadRequest",
+                                    "fieldViolations": [
+                                        {
+                                            "field": "message.notification",
+                                            "description": "Invalid JSON payload received. Unknown name \"titel\": Cannot find field."
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:400-not-json",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 400,
+                    "headers": {
+                        "Content-Type": "text/html"
+                    },
+                    "body": "<html><body>Bad request</body></html>"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidMessage",
+                    "message": "<html><body>Bad request</body></html>",
+                    "errors": [],
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:400-plain-error",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 400,
+                    "body": "{\"error\":\"plain\"}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidMessage",
+                    "message": "plain",
+                    "errors": {
+                        "error": "plain"
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:400-message-is-not-a-string",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 400,
+                    "body": "{\"error\":{\"code\":400,\"message\":{\"nested\":true}}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidMessage",
+                    "message": "{\"error\":{\"code\":400,\"message\":{\"nested\":true}}}",
+                    "errors": {
+                        "error": {
+                            "code": 400,
+                            "message": {
+                                "nested": true
+                            }
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:400-empty-body",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 400,
+                    "body": ""
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidMessage",
+                    "message": "",
+                    "errors": [],
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:401",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 401,
+                    "body": "{\"error\":{\"code\":401,\"message\":\"Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential.\",\"status\":\"UNAUTHENTICATED\"}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\AuthenticationError",
+                    "message": "Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential.",
+                    "errors": {
+                        "error": {
+                            "code": 401,
+                            "message": "Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential.",
+                            "status": "UNAUTHENTICATED"
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:403",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 403,
+                    "body": "{\"error\":{\"code\":403,\"message\":\"Permission denied on resource project conformance-synthetic-project.\",\"status\":\"PERMISSION_DENIED\"}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\AuthenticationError",
+                    "message": "Permission denied on resource project conformance-synthetic-project.",
+                    "errors": {
+                        "error": {
+                            "code": 403,
+                            "message": "Permission denied on resource project conformance-synthetic-project.",
+                            "status": "PERMISSION_DENIED"
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:403-sender-id-mismatch-detail",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 403,
+                    "body": "{\"error\":{\"code\":403,\"message\":\"Permission denied on resource project conformance-synthetic-project.\",\"status\":\"PERMISSION_DENIED\",\"details\":[{\"@type\":\"type.googleapis.com/google.firebase.fcm.v1.FcmError\",\"errorCode\":\"SENDER_ID_MISMATCH\"}]}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\SenderIdMismatch",
+                    "message": "Permission denied on resource project conformance-synthetic-project.",
+                    "errors": {
+                        "error": {
+                            "code": 403,
+                            "message": "Permission denied on resource project conformance-synthetic-project.",
+                            "status": "PERMISSION_DENIED",
+                            "details": [
+                                {
+                                    "@type": "type.googleapis.com/google.firebase.fcm.v1.FcmError",
+                                    "errorCode": "SENDER_ID_MISMATCH"
+                                }
+                            ]
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:403-sender-id-mismatch-message",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 403,
+                    "body": "{\"error\":{\"code\":403,\"message\":\"SenderId mismatch\",\"status\":\"PERMISSION_DENIED\"}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\SenderIdMismatch",
+                    "message": "SenderId mismatch",
+                    "errors": {
+                        "error": {
+                            "code": 403,
+                            "message": "SenderId mismatch",
+                            "status": "PERMISSION_DENIED"
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:403-sender-id-mismatch-untyped-detail",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 403,
+                    "body": "{\"error\":{\"code\":403,\"message\":\"Permission denied on resource project conformance-synthetic-project.\",\"status\":\"PERMISSION_DENIED\",\"details\":[{\"errorCode\":\"SENDER_ID_MISMATCH\"}]}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\SenderIdMismatch",
+                    "message": "Permission denied on resource project conformance-synthetic-project.",
+                    "errors": {
+                        "error": {
+                            "code": 403,
+                            "message": "Permission denied on resource project conformance-synthetic-project.",
+                            "status": "PERMISSION_DENIED",
+                            "details": [
+                                {
+                                    "errorCode": "SENDER_ID_MISMATCH"
+                                }
+                            ]
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:403-sender-id-mismatch-foreign-type",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 403,
+                    "body": "{\"error\":{\"code\":403,\"message\":\"Permission denied on resource project conformance-synthetic-project.\",\"status\":\"PERMISSION_DENIED\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"errorCode\":\"SENDER_ID_MISMATCH\"}]}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\SenderIdMismatch",
+                    "message": "Permission denied on resource project conformance-synthetic-project.",
+                    "errors": {
+                        "error": {
+                            "code": 403,
+                            "message": "Permission denied on resource project conformance-synthetic-project.",
+                            "status": "PERMISSION_DENIED",
+                            "details": [
+                                {
+                                    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                                    "errorCode": "SENDER_ID_MISMATCH"
+                                }
+                            ]
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:403-sender-id-mismatch-object-details",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 403,
+                    "body": "{\"error\":{\"code\":403,\"message\":\"Permission denied on resource project conformance-synthetic-project.\",\"status\":\"PERMISSION_DENIED\",\"details\":{\"mismatch\":{\"@type\":\"type.googleapis.com/google.firebase.fcm.v1.FcmError\",\"errorCode\":\"SENDER_ID_MISMATCH\"}}}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\SenderIdMismatch",
+                    "message": "Permission denied on resource project conformance-synthetic-project.",
+                    "errors": {
+                        "error": {
+                            "code": 403,
+                            "message": "Permission denied on resource project conformance-synthetic-project.",
+                            "status": "PERMISSION_DENIED",
+                            "details": {
+                                "mismatch": {
+                                    "@type": "type.googleapis.com/google.firebase.fcm.v1.FcmError",
+                                    "errorCode": "SENDER_ID_MISMATCH"
+                                }
+                            }
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:404",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 404,
+                    "body": "{\"error\":{\"code\":404,\"message\":\"Requested entity was not found.\",\"status\":\"NOT_FOUND\"}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\NotFound",
+                    "message": "Requested entity was not found.",
+                    "errors": {
+                        "error": {
+                            "code": 404,
+                            "message": "Requested entity was not found.",
+                            "status": "NOT_FOUND"
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:409",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 409,
+                    "body": "{\"error\":{\"code\":409,\"message\":\"The operation was aborted.\",\"status\":\"ABORTED\"}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\MessagingError",
+                    "message": "The operation was aborted.",
+                    "errors": {
+                        "error": {
+                            "code": 409,
+                            "message": "The operation was aborted.",
+                            "status": "ABORTED"
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:410",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 410,
+                    "body": "{\"error\":{\"code\":410,\"message\":\"Gone\",\"status\":\"\"}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\MessagingError",
+                    "message": "Gone",
+                    "errors": {
+                        "error": {
+                            "code": 410,
+                            "message": "Gone",
+                            "status": ""
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:429",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 429,
+                    "headers": {
+                        "Retry-After": "30"
+                    },
+                    "body": "{\"error\":{\"code\":429,\"message\":\"Quota exceeded.\",\"status\":\"RESOURCE_EXHAUSTED\"}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\QuotaExceeded",
+                    "message": "Quota exceeded.",
+                    "errors": {
+                        "error": {
+                            "code": 429,
+                            "message": "Quota exceeded.",
+                            "status": "RESOURCE_EXHAUSTED"
+                        }
+                    },
+                    "retry_after_seconds": 30
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:429-retry-after-date",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 429,
+                    "headers": {
+                        "Retry-After": "Thu, 01 Jan 2026 00:02:00 GMT"
+                    },
+                    "body": "{\"error\":{\"code\":429,\"message\":\"Quota exceeded.\",\"status\":\"RESOURCE_EXHAUSTED\"}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\QuotaExceeded",
+                    "message": "Quota exceeded.",
+                    "errors": {
+                        "error": {
+                            "code": 429,
+                            "message": "Quota exceeded.",
+                            "status": "RESOURCE_EXHAUSTED"
+                        }
+                    },
+                    "retry_after_seconds": 120
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:429-retry-after-invalid",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 429,
+                    "headers": {
+                        "Retry-After": "soon"
+                    },
+                    "body": "{\"error\":{\"code\":429,\"message\":\"Quota exceeded.\",\"status\":\"RESOURCE_EXHAUSTED\"}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\QuotaExceeded",
+                    "message": "Quota exceeded.",
+                    "errors": {
+                        "error": {
+                            "code": 429,
+                            "message": "Quota exceeded.",
+                            "status": "RESOURCE_EXHAUSTED"
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:429-without-retry-after",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 429,
+                    "body": "{\"error\":{\"code\":429,\"message\":\"Quota exceeded.\",\"status\":\"RESOURCE_EXHAUSTED\"}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\QuotaExceeded",
+                    "message": "Quota exceeded.",
+                    "errors": {
+                        "error": {
+                            "code": 429,
+                            "message": "Quota exceeded.",
+                            "status": "RESOURCE_EXHAUSTED"
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:500",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 500,
+                    "body": "{\"error\":{\"code\":500,\"message\":\"Internal error encountered.\",\"status\":\"INTERNAL\"}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\ServerError",
+                    "message": "Internal error encountered.",
+                    "errors": {
+                        "error": {
+                            "code": 500,
+                            "message": "Internal error encountered.",
+                            "status": "INTERNAL"
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:502-json",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 502,
+                    "headers": {
+                        "Content-Type": "application/json; charset=UTF-8"
+                    },
+                    "body": "{\"error\":{\"code\":502,\"message\":\"Bad gateway\",\"status\":\"INTERNAL\"}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\ServerUnavailable",
+                    "message": "Bad gateway",
+                    "errors": {
+                        "error": {
+                            "code": 502,
+                            "message": "Bad gateway",
+                            "status": "INTERNAL"
+                        }
+                    },
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:502-html",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 502,
+                    "headers": {
+                        "Content-Type": "text/html",
+                        "Retry-After": "45"
+                    },
+                    "body": "<html><body>502 Bad Gateway</body></html>"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\ServerUnavailable",
+                    "message": "The server encountered a temporary error and could not complete your request.",
+                    "errors": [],
+                    "retry_after_seconds": 45
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:502-html-without-retry-after",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 502,
+                    "headers": {
+                        "Content-Type": "text/html"
+                    },
+                    "body": "<html><body>502 Bad Gateway</body></html>"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\ServerUnavailable",
+                    "message": "The server encountered a temporary error and could not complete your request.",
+                    "errors": [],
+                    "retry_after_seconds": 30
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:503",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 503,
+                    "headers": {
+                        "Retry-After": "120"
+                    },
+                    "body": "{\"error\":{\"code\":503,\"message\":\"The service is currently unavailable.\",\"status\":\"UNAVAILABLE\"}}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\ServerUnavailable",
+                    "message": "The service is currently unavailable.",
+                    "errors": {
+                        "error": {
+                            "code": 503,
+                            "message": "The service is currently unavailable.",
+                            "status": "UNAVAILABLE"
+                        }
+                    },
+                    "retry_after_seconds": 120
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:200-not-json",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 200,
+                    "body": "not json"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "UnexpectedValueException",
+                    "message": "Syntax error"
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:204-empty-body",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 204,
+                    "body": ""
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "UnexpectedValueException",
+                    "message": "Syntax error"
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:network-error",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "network_error": "cURL error 7: Failed to connect to fcm.googleapis.com port 443 after 10 ms: Connection refused"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\ApiConnectionFailed",
+                    "message": "Unable to connect to the API: cURL error 7: Failed to connect to fcm.googleapis.com port 443 after 10 ms: Connection refused",
+                    "errors": [],
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:send:request-error-without-a-response",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "request_error": "cURL error 18: transfer closed with outstanding read data remaining"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\MessagingError",
+                    "message": "cURL error 18: transfer closed with outstanding read data remaining",
+                    "errors": [],
+                    "retry_after_seconds": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:multicast:mixed-success-and-not-found",
+            "in": {
+                "op": "send_multicast",
+                "tokens": [
+                    "token-a",
+                    "token-b"
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ]
+                    ]
+                },
+                "replies": [
+                    {
+                        "status": 200,
+                        "body": "{\"name\":\"projects/conformance-synthetic-project/messages/1\"}"
+                    },
+                    {
+                        "status": 404,
+                        "body": "{\"error\":{\"code\":404,\"message\":\"Requested entity was not found.\",\"status\":\"NOT_FOUND\"}}"
+                    }
+                ]
+            },
+            "out": {
+                "outcome": {
+                    "report": {
+                        "count": 2,
+                        "successes": 1,
+                        "failures": 1,
+                        "has_failures": true,
+                        "first_success": {
+                            "index": 0,
+                            "target": {
+                                "type": "token",
+                                "value": "token-a"
+                            },
+                            "success": true,
+                            "result": {
+                                "name": "projects/conformance-synthetic-project/messages/1"
+                            },
+                            "error": null,
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": false
+                        },
+                        "failed": [
+                            {
+                                "index": 1,
+                                "target": {
+                                    "type": "token",
+                                    "value": "token-b"
+                                },
+                                "success": false,
+                                "result": null,
+                                "error": {
+                                    "class": "Kreait\\Firebase\\Exception\\Messaging\\NotFound",
+                                    "message": "Requested entity was not found.",
+                                    "errors": {
+                                        "error": {
+                                            "code": 404,
+                                            "message": "Requested entity was not found.",
+                                            "status": "NOT_FOUND"
+                                        }
+                                    },
+                                    "retry_after_seconds": null
+                                },
+                                "target_was_invalid": false,
+                                "message_was_invalid": false,
+                                "sent_to_unknown_token": true
+                            }
+                        ],
+                        "valid_tokens": [
+                            "token-a"
+                        ],
+                        "unknown_tokens": [
+                            "token-b"
+                        ],
+                        "invalid_tokens": []
+                    }
+                },
+                "requests": 2,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:multicast:invalid-token",
+            "in": {
+                "op": "send_multicast",
+                "tokens": [
+                    "token"
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "on-the-message"
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 400,
+                    "body": "{\"error\":{\"code\":400,\"message\":\"The registration token is not a valid FCM registration token.\",\"status\":\"INVALID_ARGUMENT\"}}"
+                }
+            },
+            "out": {
+                "outcome": {
+                    "report": {
+                        "count": 1,
+                        "successes": 0,
+                        "failures": 1,
+                        "has_failures": true,
+                        "first_success": null,
+                        "failed": [
+                            {
+                                "index": 0,
+                                "target": {
+                                    "type": "token",
+                                    "value": "token"
+                                },
+                                "success": false,
+                                "result": null,
+                                "error": {
+                                    "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidMessage",
+                                    "message": "The registration token is not a valid FCM registration token.",
+                                    "errors": {
+                                        "error": {
+                                            "code": 400,
+                                            "message": "The registration token is not a valid FCM registration token.",
+                                            "status": "INVALID_ARGUMENT"
+                                        }
+                                    },
+                                    "retry_after_seconds": null
+                                },
+                                "target_was_invalid": true,
+                                "message_was_invalid": true,
+                                "sent_to_unknown_token": false
+                            }
+                        ],
+                        "valid_tokens": [],
+                        "unknown_tokens": [],
+                        "invalid_tokens": [
+                            "token"
+                        ]
+                    }
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:multicast:unknown-tokens",
+            "in": {
+                "op": "send_multicast",
+                "tokens": [
+                    "token-a",
+                    "token-b"
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ]
+                    ]
+                },
+                "replies": [
+                    {
+                        "status": 404,
+                        "body": "{\"error\":{\"code\":404,\"message\":\"Requested entity was not found.\",\"status\":\"NOT_FOUND\"}}"
+                    },
+                    {
+                        "status": 403,
+                        "body": "{\"error\":{\"code\":403,\"message\":\"SenderId mismatch\",\"status\":\"PERMISSION_DENIED\"}}"
+                    }
+                ]
+            },
+            "out": {
+                "outcome": {
+                    "report": {
+                        "count": 2,
+                        "successes": 0,
+                        "failures": 2,
+                        "has_failures": true,
+                        "first_success": null,
+                        "failed": [
+                            {
+                                "index": 0,
+                                "target": {
+                                    "type": "token",
+                                    "value": "token-a"
+                                },
+                                "success": false,
+                                "result": null,
+                                "error": {
+                                    "class": "Kreait\\Firebase\\Exception\\Messaging\\NotFound",
+                                    "message": "Requested entity was not found.",
+                                    "errors": {
+                                        "error": {
+                                            "code": 404,
+                                            "message": "Requested entity was not found.",
+                                            "status": "NOT_FOUND"
+                                        }
+                                    },
+                                    "retry_after_seconds": null
+                                },
+                                "target_was_invalid": false,
+                                "message_was_invalid": false,
+                                "sent_to_unknown_token": true
+                            },
+                            {
+                                "index": 1,
+                                "target": {
+                                    "type": "token",
+                                    "value": "token-b"
+                                },
+                                "success": false,
+                                "result": null,
+                                "error": {
+                                    "class": "Kreait\\Firebase\\Exception\\Messaging\\SenderIdMismatch",
+                                    "message": "SenderId mismatch",
+                                    "errors": {
+                                        "error": {
+                                            "code": 403,
+                                            "message": "SenderId mismatch",
+                                            "status": "PERMISSION_DENIED"
+                                        }
+                                    },
+                                    "retry_after_seconds": null
+                                },
+                                "target_was_invalid": false,
+                                "message_was_invalid": false,
+                                "sent_to_unknown_token": true
+                            }
+                        ],
+                        "valid_tokens": [],
+                        "unknown_tokens": [
+                            "token-a",
+                            "token-b"
+                        ],
+                        "invalid_tokens": []
+                    }
+                },
+                "requests": 2,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:multicast:network-error",
+            "in": {
+                "op": "send_multicast",
+                "tokens": [
+                    "token-a",
+                    "token-b"
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ]
+                    ]
+                },
+                "reply": {
+                    "network_error": "cURL error 7: Failed to connect to fcm.googleapis.com port 443 after 10 ms: Connection refused"
+                }
+            },
+            "out": {
+                "outcome": {
+                    "report": {
+                        "count": 2,
+                        "successes": 0,
+                        "failures": 2,
+                        "has_failures": true,
+                        "first_success": null,
+                        "failed": [
+                            {
+                                "index": 0,
+                                "target": {
+                                    "type": "token",
+                                    "value": "token-a"
+                                },
+                                "success": false,
+                                "result": null,
+                                "error": {
+                                    "class": "Kreait\\Firebase\\Exception\\Messaging\\ApiConnectionFailed",
+                                    "message": "Unable to connect to the API: cURL error 7: Failed to connect to fcm.googleapis.com port 443 after 10 ms: Connection refused",
+                                    "errors": [],
+                                    "retry_after_seconds": null
+                                },
+                                "target_was_invalid": false,
+                                "message_was_invalid": false,
+                                "sent_to_unknown_token": false
+                            },
+                            {
+                                "index": 1,
+                                "target": {
+                                    "type": "token",
+                                    "value": "token-b"
+                                },
+                                "success": false,
+                                "result": null,
+                                "error": {
+                                    "class": "Kreait\\Firebase\\Exception\\Messaging\\ApiConnectionFailed",
+                                    "message": "Unable to connect to the API: cURL error 7: Failed to connect to fcm.googleapis.com port 443 after 10 ms: Connection refused",
+                                    "errors": [],
+                                    "retry_after_seconds": null
+                                },
+                                "target_was_invalid": false,
+                                "message_was_invalid": false,
+                                "sent_to_unknown_token": false
+                            }
+                        ],
+                        "valid_tokens": [],
+                        "unknown_tokens": [],
+                        "invalid_tokens": []
+                    }
+                },
+                "requests": 2,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:multicast:quota-exceeded",
+            "in": {
+                "op": "send_multicast",
+                "tokens": [
+                    "token"
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 429,
+                    "headers": {
+                        "Retry-After": "30"
+                    },
+                    "body": "{\"error\":{\"code\":429,\"message\":\"Quota exceeded.\",\"status\":\"RESOURCE_EXHAUSTED\"}}"
+                }
+            },
+            "out": {
+                "outcome": {
+                    "report": {
+                        "count": 1,
+                        "successes": 0,
+                        "failures": 1,
+                        "has_failures": true,
+                        "first_success": null,
+                        "failed": [
+                            {
+                                "index": 0,
+                                "target": {
+                                    "type": "token",
+                                    "value": "token"
+                                },
+                                "success": false,
+                                "result": null,
+                                "error": {
+                                    "class": "Kreait\\Firebase\\Exception\\Messaging\\QuotaExceeded",
+                                    "message": "Quota exceeded.",
+                                    "errors": {
+                                        "error": {
+                                            "code": 429,
+                                            "message": "Quota exceeded.",
+                                            "status": "RESOURCE_EXHAUSTED"
+                                        }
+                                    },
+                                    "retry_after_seconds": 30
+                                },
+                                "target_was_invalid": false,
+                                "message_was_invalid": false,
+                                "sent_to_unknown_token": false
+                            }
+                        ],
+                        "valid_tokens": [],
+                        "unknown_tokens": [],
+                        "invalid_tokens": []
+                    }
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:multicast:server-unavailable",
+            "in": {
+                "op": "send_multicast",
+                "tokens": [
+                    "token"
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 503,
+                    "headers": {
+                        "Retry-After": "120"
+                    },
+                    "body": "{\"error\":{\"code\":503,\"message\":\"The service is currently unavailable.\",\"status\":\"UNAVAILABLE\"}}"
+                }
+            },
+            "out": {
+                "outcome": {
+                    "report": {
+                        "count": 1,
+                        "successes": 0,
+                        "failures": 1,
+                        "has_failures": true,
+                        "first_success": null,
+                        "failed": [
+                            {
+                                "index": 0,
+                                "target": {
+                                    "type": "token",
+                                    "value": "token"
+                                },
+                                "success": false,
+                                "result": null,
+                                "error": {
+                                    "class": "Kreait\\Firebase\\Exception\\Messaging\\ServerUnavailable",
+                                    "message": "The service is currently unavailable.",
+                                    "errors": {
+                                        "error": {
+                                            "code": 503,
+                                            "message": "The service is currently unavailable.",
+                                            "status": "UNAVAILABLE"
+                                        }
+                                    },
+                                    "retry_after_seconds": 120
+                                },
+                                "target_was_invalid": false,
+                                "message_was_invalid": false,
+                                "sent_to_unknown_token": false
+                            }
+                        ],
+                        "valid_tokens": [],
+                        "unknown_tokens": [],
+                        "invalid_tokens": []
+                    }
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:channel:one-token-not-found",
+            "in": {
+                "op": "channel",
+                "route": "token",
+                "message": {
+                    "calls": [
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 404,
+                    "body": "{\"error\":{\"code\":404,\"message\":\"Requested entity was not found.\",\"status\":\"NOT_FOUND\"}}"
+                }
+            },
+            "out": {
+                "outcome": {
+                    "returns": "Illuminate\\Support\\Collection"
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmChannel",
+                        "notifiable": "TokenNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "report"
+                        ],
+                        "report": {
+                            "target": {
+                                "type": "token",
+                                "value": "token"
+                            },
+                            "success": false,
+                            "result": null,
+                            "error": {
+                                "class": "Kreait\\Firebase\\Exception\\Messaging\\NotFound",
+                                "message": "Requested entity was not found.",
+                                "errors": {
+                                    "error": {
+                                        "code": 404,
+                                        "message": "Requested entity was not found.",
+                                        "status": "NOT_FOUND"
+                                    }
+                                },
+                                "retry_after_seconds": null
+                            },
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": true
+                        },
+                        "exception": null
+                    }
+                ]
+            }
+        },
+        {
+            "id": "errors:channel:two-tokens-one-fails",
+            "in": {
+                "op": "channel",
+                "route": [
+                    "token-a",
+                    "token-b"
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ]
+                    ]
+                },
+                "replies": [
+                    {
+                        "status": 200,
+                        "body": "{\"name\":\"projects/conformance-synthetic-project/messages/1\"}"
+                    },
+                    {
+                        "status": 403,
+                        "body": "{\"error\":{\"code\":403,\"message\":\"SenderId mismatch\",\"status\":\"PERMISSION_DENIED\"}}"
+                    }
+                ]
+            },
+            "out": {
+                "outcome": {
+                    "returns": "Illuminate\\Support\\Collection"
+                },
+                "requests": 2,
+                "token_requests": 1,
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmChannel",
+                        "notifiable": "TokenNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "report"
+                        ],
+                        "report": {
+                            "target": {
+                                "type": "token",
+                                "value": "token-b"
+                            },
+                            "success": false,
+                            "result": null,
+                            "error": {
+                                "class": "Kreait\\Firebase\\Exception\\Messaging\\SenderIdMismatch",
+                                "message": "SenderId mismatch",
+                                "errors": {
+                                    "error": {
+                                        "code": 403,
+                                        "message": "SenderId mismatch",
+                                        "status": "PERMISSION_DENIED"
+                                    }
+                                },
+                                "retry_after_seconds": null
+                            },
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": true
+                        },
+                        "exception": null
+                    }
+                ]
+            }
+        },
+        {
+            "id": "errors:channel:all-sent",
+            "in": {
+                "op": "channel",
+                "route": [
+                    "token-a",
+                    "token-b"
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 200,
+                    "body": "{\"name\":\"projects/conformance-synthetic-project/messages/1\"}"
+                }
+            },
+            "out": {
+                "outcome": {
+                    "returns": "Illuminate\\Support\\Collection"
+                },
+                "requests": 2,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:channel:empty-token-in-the-route",
+            "in": {
+                "op": "channel",
+                "route": [
+                    "",
+                    "token"
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 200,
+                    "body": "{\"name\":\"projects/conformance-synthetic-project/messages/1\"}"
+                }
+            },
+            "out": {
+                "outcome": {
+                    "returns": "Illuminate\\Support\\Collection"
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:channel:only-an-empty-token",
+            "in": {
+                "op": "channel",
+                "route": [
+                    ""
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 200,
+                    "body": "{\"name\":\"projects/conformance-synthetic-project/messages/1\"}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidArgument",
+                    "message": "No registration tokens provided",
+                    "errors": [],
+                    "retry_after_seconds": null
+                },
+                "requests": 0,
+                "token_requests": 0,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:topic-channel:not-found",
+            "in": {
+                "op": "topic_channel",
+                "route": "news",
+                "message": {
+                    "calls": [
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 404,
+                    "body": "{\"error\":{\"code\":404,\"message\":\"Requested entity was not found.\",\"status\":\"NOT_FOUND\"}}"
+                }
+            },
+            "out": {
+                "outcome": {
+                    "returns": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmTopicChannel",
+                        "notifiable": "Illuminate\\Notifications\\AnonymousNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "exception"
+                        ],
+                        "report": null,
+                        "exception": {
+                            "class": "Kreait\\Firebase\\Exception\\Messaging\\NotFound",
+                            "message": "Requested entity was not found.",
+                            "errors": {
+                                "error": {
+                                    "code": 404,
+                                    "message": "Requested entity was not found.",
+                                    "status": "NOT_FOUND"
+                                }
+                            },
+                            "retry_after_seconds": null
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "errors:topic-channel:sent",
+            "in": {
+                "op": "topic_channel",
+                "route": "news",
+                "message": {
+                    "calls": [
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 200,
+                    "body": "{\"name\":\"projects/conformance-synthetic-project/messages/1\"}"
+                }
+            },
+            "out": {
+                "outcome": {
+                    "returns": {
+                        "name": "projects/conformance-synthetic-project/messages/1"
+                    }
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": []
+            }
+        },
+        {
+            "id": "errors:topic-channel:network-error",
+            "in": {
+                "op": "topic_channel",
+                "route": "news",
+                "message": {
+                    "calls": [
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ]
+                    ]
+                },
+                "reply": {
+                    "network_error": "cURL error 7: Failed to connect to fcm.googleapis.com port 443 after 10 ms: Connection refused"
+                }
+            },
+            "out": {
+                "outcome": {
+                    "returns": null
+                },
+                "requests": 1,
+                "token_requests": 1,
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmTopicChannel",
+                        "notifiable": "Illuminate\\Notifications\\AnonymousNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "exception"
+                        ],
+                        "report": null,
+                        "exception": {
+                            "class": "Kreait\\Firebase\\Exception\\Messaging\\ApiConnectionFailed",
+                            "message": "Unable to connect to the API: cURL error 7: Failed to connect to fcm.googleapis.com port 443 after 10 ms: Connection refused",
+                            "errors": [],
+                            "retry_after_seconds": null
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "id": "errors:topic-channel:reserved-data-key",
+            "in": {
+                "op": "topic_channel",
+                "route": "news",
+                "message": {
+                    "calls": [
+                        [
+                            "data",
+                            {
+                                "from": "x"
+                            }
+                        ]
+                    ]
+                },
+                "reply": {
+                    "status": 200,
+                    "body": "{\"name\":\"projects/conformance-synthetic-project/messages/1\"}"
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\InvalidArgumentException",
+                    "message": "'from' is a reserved word and can not be used as a key in FCM data payloads"
+                },
+                "requests": 0,
+                "token_requests": 0,
+                "events": []
+            }
+        }
+    ]
+}

@@ -1,0 +1,1255 @@
+{
+    "generator": "conformance/php/generate.php",
+    "php": "8.5.12",
+    "packages": {
+        "beste/clock": "4.0.0",
+        "beste/in-memory-cache": "1.6.0",
+        "beste/json": "1.8.0",
+        "brick/math": "1.0.0",
+        "carbonphp/carbon-doctrine-types": "3.2.1",
+        "cuyz/valinor": "2.8.0",
+        "dflydev/dot-access-data": "v3.0.3",
+        "doctrine/inflector": "2.1.1",
+        "doctrine/lexer": "3.0.3",
+        "egulias/email-validator": "4.0.5",
+        "fig/http-message-util": "1.1.5",
+        "firebase/php-jwt": "v7.3.0",
+        "google/auth": "v1.56.0",
+        "google/cloud-core": "v1.75.0",
+        "google/cloud-storage": "v2.8.0",
+        "google/common-protos": "4.15.0",
+        "google/gax": "v1.52.1",
+        "google/grpc-gcp": "0.5.0",
+        "google/longrunning": "0.9.1",
+        "google/protobuf": "v5.37.0",
+        "grpc/grpc": "1.86.0",
+        "guzzlehttp/guzzle": "8.7.0",
+        "guzzlehttp/promises": "3.2.0",
+        "guzzlehttp/psr7": "3.6.1",
+        "illuminate/broadcasting": "v13.46.0",
+        "illuminate/bus": "v13.46.0",
+        "illuminate/collections": "v13.46.0",
+        "illuminate/conditionable": "v13.46.0",
+        "illuminate/console": "v13.46.0",
+        "illuminate/container": "v13.46.0",
+        "illuminate/contracts": "v13.46.0",
+        "illuminate/database": "v13.46.0",
+        "illuminate/events": "v13.46.0",
+        "illuminate/filesystem": "v13.46.0",
+        "illuminate/macroable": "v13.46.0",
+        "illuminate/mail": "v13.46.0",
+        "illuminate/notifications": "v13.46.0",
+        "illuminate/pipeline": "v13.46.0",
+        "illuminate/queue": "v13.46.0",
+        "illuminate/reflection": "v13.46.0",
+        "illuminate/support": "v13.46.0",
+        "illuminate/view": "v13.46.0",
+        "kreait/firebase-php": "8.8.0",
+        "kreait/firebase-tokens": "5.6.2",
+        "kreait/laravel-firebase": "7.3.0",
+        "laravel-notification-channels/fcm": "6.2.0",
+        "laravel/prompts": "v0.3.29",
+        "laravel/serializable-closure": "v2.2.0",
+        "lcobucci/jwt": "5.7.0",
+        "league/commonmark": "2.10.12",
+        "league/config": "v1.2.0",
+        "monolog/monolog": "3.13.0",
+        "mtdowling/jmespath.php": "2.11.0",
+        "nesbot/carbon": "3.15.2",
+        "nette/schema": "v1.4.0",
+        "nette/utils": "v4.1.6",
+        "nunomaduro/termwind": "v2.4.1",
+        "psr/cache": "3.0.0",
+        "psr/clock": "1.0.0",
+        "psr/container": "2.0.2",
+        "psr/event-dispatcher": "1.0.0",
+        "psr/http-client": "1.0.3",
+        "psr/http-factory": "1.1.0",
+        "psr/http-message": "2.0",
+        "psr/log": "3.0.2",
+        "psr/simple-cache": "3.0.0",
+        "ramsey/collection": "2.1.1",
+        "ramsey/uuid": "4.10.0",
+        "rize/uri-template": "0.4.2",
+        "symfony/cache": "v8.2.1",
+        "symfony/cache-contracts": "v3.8.1",
+        "symfony/clock": "v8.2.0",
+        "symfony/console": "v8.2.1",
+        "symfony/css-selector": "v8.2.1",
+        "symfony/deprecation-contracts": "v3.8.1",
+        "symfony/event-dispatcher": "v8.2.1",
+        "symfony/event-dispatcher-contracts": "v3.8.1",
+        "symfony/finder": "v8.2.1",
+        "symfony/mailer": "v8.2.1",
+        "symfony/mime": "v8.2.1",
+        "symfony/polyfill-ctype": "v1.37.0",
+        "symfony/polyfill-deepclone": "v1.44.1",
+        "symfony/polyfill-intl-grapheme": "v1.44.1",
+        "symfony/polyfill-intl-idn": "v1.43.0",
+        "symfony/polyfill-intl-normalizer": "v1.43.0",
+        "symfony/polyfill-mbstring": "v1.44.1",
+        "symfony/polyfill-php80": "v1.43.0",
+        "symfony/polyfill-php82": "v1.43.0",
+        "symfony/polyfill-php84": "v1.43.0",
+        "symfony/polyfill-php85": "v1.44.0",
+        "symfony/polyfill-php86": "v1.44.1",
+        "symfony/polyfill-time": "v1.42.0",
+        "symfony/process": "v8.2.1",
+        "symfony/service-contracts": "v3.8.1",
+        "symfony/string": "v8.2.1",
+        "symfony/translation": "v8.2.1",
+        "symfony/translation-contracts": "v3.8.1",
+        "symfony/var-exporter": "v8.2.0",
+        "tijsverkoyen/css-to-inline-styles": "v2.4.0",
+        "voku/portable-ascii": "2.1.1"
+    },
+    "group": "channel",
+    "cases": [
+        {
+            "id": "channel:send:one-token",
+            "in": {
+                "route": "token",
+                "clients": {
+                    "default": {
+                        "send_multicast": [
+                            {
+                                "items": [
+                                    {
+                                        "target": "token",
+                                        "result": {
+                                            "name": "projects/conformance-synthetic-project/messages/1"
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": "Illuminate\\Support\\Collection",
+                "reports": [
+                    {
+                        "count": 1,
+                        "successes": 1,
+                        "failures": 0,
+                        "has_failures": false,
+                        "first_success": {
+                            "index": 0,
+                            "target": {
+                                "type": "token",
+                                "value": "token"
+                            },
+                            "success": true,
+                            "result": {
+                                "name": "projects/conformance-synthetic-project/messages/1"
+                            },
+                            "error": null,
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": false
+                        },
+                        "failed": [],
+                        "valid_tokens": [
+                            "token"
+                        ],
+                        "unknown_tokens": [],
+                        "invalid_tokens": []
+                    }
+                ],
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": [
+                                "token"
+                            ],
+                            "message": []
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "channel:send:route-null",
+            "in": {
+                "route": null
+            },
+            "out": {
+                "returns": null,
+                "reports": 0,
+                "calls": {
+                    "default": []
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "channel:send:route-empty-array",
+            "in": {
+                "route": []
+            },
+            "out": {
+                "returns": null,
+                "reports": 0,
+                "calls": {
+                    "default": []
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "channel:send:route-empty-string",
+            "in": {
+                "route": "",
+                "clients": {
+                    "default": {
+                        "send_multicast": [
+                            {
+                                "every": "success"
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": "Illuminate\\Support\\Collection",
+                "reports": [
+                    {
+                        "count": 1,
+                        "successes": 1,
+                        "failures": 0,
+                        "has_failures": false,
+                        "first_success": {
+                            "index": 0,
+                            "target": {
+                                "type": "token",
+                                "value": ""
+                            },
+                            "success": true,
+                            "result": [],
+                            "error": null,
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": false
+                        },
+                        "failed": [],
+                        "valid_tokens": [
+                            ""
+                        ],
+                        "unknown_tokens": [],
+                        "invalid_tokens": []
+                    }
+                ],
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": [
+                                ""
+                            ],
+                            "message": []
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "channel:send:route-two-tokens",
+            "in": {
+                "route": [
+                    "token-a",
+                    "token-b"
+                ],
+                "clients": {
+                    "default": {
+                        "send_multicast": [
+                            {
+                                "every": "success"
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": "Illuminate\\Support\\Collection",
+                "reports": [
+                    {
+                        "count": 2,
+                        "successes": 2,
+                        "failures": 0,
+                        "has_failures": false,
+                        "first_success": {
+                            "index": 0,
+                            "target": {
+                                "type": "token",
+                                "value": "token-a"
+                            },
+                            "success": true,
+                            "result": [],
+                            "error": null,
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": false
+                        },
+                        "failed": [],
+                        "valid_tokens": [
+                            "token-a",
+                            "token-b"
+                        ],
+                        "unknown_tokens": [],
+                        "invalid_tokens": []
+                    }
+                ],
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": [
+                                "token-a",
+                                "token-b"
+                            ],
+                            "message": []
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "channel:send:route-empty-string-among-tokens",
+            "in": {
+                "route": [
+                    "",
+                    "token"
+                ],
+                "clients": {
+                    "default": {
+                        "send_multicast": [
+                            {
+                                "every": "success"
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": "Illuminate\\Support\\Collection",
+                "reports": [
+                    {
+                        "count": 2,
+                        "successes": 2,
+                        "failures": 0,
+                        "has_failures": false,
+                        "first_success": {
+                            "index": 0,
+                            "target": {
+                                "type": "token",
+                                "value": ""
+                            },
+                            "success": true,
+                            "result": [],
+                            "error": null,
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": false
+                        },
+                        "failed": [],
+                        "valid_tokens": [
+                            "",
+                            "token"
+                        ],
+                        "unknown_tokens": [],
+                        "invalid_tokens": []
+                    }
+                ],
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": [
+                                "",
+                                "token"
+                            ],
+                            "message": []
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "channel:send:no-route-method",
+            "in": {
+                "notifiable": "routeless"
+            },
+            "out": {
+                "returns": null,
+                "reports": 0,
+                "calls": {
+                    "default": []
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "channel:send:custom-client",
+            "in": {
+                "route": "token",
+                "message": {
+                    "client": "custom"
+                },
+                "clients": {
+                    "default": [],
+                    "custom": {
+                        "send_multicast": [
+                            {
+                                "every": "success"
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": "Illuminate\\Support\\Collection",
+                "reports": [
+                    {
+                        "count": 1,
+                        "successes": 1,
+                        "failures": 0,
+                        "has_failures": false,
+                        "first_success": {
+                            "index": 0,
+                            "target": {
+                                "type": "token",
+                                "value": "token"
+                            },
+                            "success": true,
+                            "result": [],
+                            "error": null,
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": false
+                        },
+                        "failed": [],
+                        "valid_tokens": [
+                            "token"
+                        ],
+                        "unknown_tokens": [],
+                        "invalid_tokens": []
+                    }
+                ],
+                "calls": {
+                    "default": [],
+                    "custom": [
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": [
+                                "token"
+                            ],
+                            "message": []
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "channel:send:message-has-its-own-target",
+            "in": {
+                "route": "token",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "on-the-message"
+                        ],
+                        [
+                            "topic",
+                            "topic"
+                        ]
+                    ]
+                },
+                "clients": {
+                    "default": {
+                        "send_multicast": [
+                            {
+                                "every": "success"
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": "Illuminate\\Support\\Collection",
+                "reports": [
+                    {
+                        "count": 1,
+                        "successes": 1,
+                        "failures": 0,
+                        "has_failures": false,
+                        "first_success": {
+                            "index": 0,
+                            "target": {
+                                "type": "token",
+                                "value": "token"
+                            },
+                            "success": true,
+                            "result": [],
+                            "error": null,
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": false
+                        },
+                        "failed": [],
+                        "valid_tokens": [
+                            "token"
+                        ],
+                        "unknown_tokens": [],
+                        "invalid_tokens": []
+                    }
+                ],
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": [
+                                "token"
+                            ],
+                            "message": {
+                                "token": "on-the-message",
+                                "topic": "topic"
+                            }
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "channel:send:one-failure",
+            "in": {
+                "route": [
+                    "token-a",
+                    "token-b"
+                ],
+                "clients": {
+                    "default": {
+                        "send_multicast": [
+                            {
+                                "items": [
+                                    {
+                                        "target": "token-a",
+                                        "result": {
+                                            "name": "projects/conformance-synthetic-project/messages/1"
+                                        }
+                                    },
+                                    {
+                                        "target": "token-b",
+                                        "error": {
+                                            "class": "NotFound",
+                                            "message": "The message could not be delivered."
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": "Illuminate\\Support\\Collection",
+                "reports": [
+                    {
+                        "count": 2,
+                        "successes": 1,
+                        "failures": 1,
+                        "has_failures": true,
+                        "first_success": {
+                            "index": 0,
+                            "target": {
+                                "type": "token",
+                                "value": "token-a"
+                            },
+                            "success": true,
+                            "result": {
+                                "name": "projects/conformance-synthetic-project/messages/1"
+                            },
+                            "error": null,
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": false
+                        },
+                        "failed": [
+                            {
+                                "index": 1,
+                                "target": {
+                                    "type": "token",
+                                    "value": "token-b"
+                                },
+                                "success": false,
+                                "result": null,
+                                "error": {
+                                    "class": "Kreait\\Firebase\\Exception\\Messaging\\NotFound",
+                                    "message": "The message could not be delivered.",
+                                    "errors": [],
+                                    "retry_after_seconds": null
+                                },
+                                "target_was_invalid": false,
+                                "message_was_invalid": false,
+                                "sent_to_unknown_token": true
+                            }
+                        ],
+                        "valid_tokens": [
+                            "token-a"
+                        ],
+                        "unknown_tokens": [
+                            "token-b"
+                        ],
+                        "invalid_tokens": []
+                    }
+                ],
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": [
+                                "token-a",
+                                "token-b"
+                            ],
+                            "message": []
+                        }
+                    ]
+                },
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmChannel",
+                        "notifiable": "TokenNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "report"
+                        ],
+                        "report": {
+                            "target": {
+                                "type": "token",
+                                "value": "token-b"
+                            },
+                            "success": false,
+                            "result": null,
+                            "error": {
+                                "class": "Kreait\\Firebase\\Exception\\Messaging\\NotFound",
+                                "message": "The message could not be delivered.",
+                                "errors": [],
+                                "retry_after_seconds": null
+                            },
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": true
+                        },
+                        "exception": null
+                    }
+                ]
+            }
+        },
+        {
+            "id": "channel:send:two-failures",
+            "in": {
+                "route": [
+                    "token-a",
+                    "token-b"
+                ],
+                "clients": {
+                    "default": {
+                        "send_multicast": [
+                            {
+                                "items": [
+                                    {
+                                        "target": "token-a",
+                                        "error": {
+                                            "class": "NotFound",
+                                            "message": "gone"
+                                        }
+                                    },
+                                    {
+                                        "target": "token-b",
+                                        "error": {
+                                            "class": "MessagingError",
+                                            "message": "Test error"
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": "Illuminate\\Support\\Collection",
+                "reports": [
+                    {
+                        "count": 2,
+                        "successes": 0,
+                        "failures": 2,
+                        "has_failures": true,
+                        "first_success": null,
+                        "failed": [
+                            {
+                                "index": 0,
+                                "target": {
+                                    "type": "token",
+                                    "value": "token-a"
+                                },
+                                "success": false,
+                                "result": null,
+                                "error": {
+                                    "class": "Kreait\\Firebase\\Exception\\Messaging\\NotFound",
+                                    "message": "gone",
+                                    "errors": [],
+                                    "retry_after_seconds": null
+                                },
+                                "target_was_invalid": false,
+                                "message_was_invalid": false,
+                                "sent_to_unknown_token": true
+                            },
+                            {
+                                "index": 1,
+                                "target": {
+                                    "type": "token",
+                                    "value": "token-b"
+                                },
+                                "success": false,
+                                "result": null,
+                                "error": {
+                                    "class": "Kreait\\Firebase\\Exception\\Messaging\\MessagingError",
+                                    "message": "Test error",
+                                    "errors": [],
+                                    "retry_after_seconds": null
+                                },
+                                "target_was_invalid": false,
+                                "message_was_invalid": false,
+                                "sent_to_unknown_token": false
+                            }
+                        ],
+                        "valid_tokens": [],
+                        "unknown_tokens": [
+                            "token-a"
+                        ],
+                        "invalid_tokens": []
+                    }
+                ],
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": [
+                                "token-a",
+                                "token-b"
+                            ],
+                            "message": []
+                        }
+                    ]
+                },
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmChannel",
+                        "notifiable": "TokenNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "report"
+                        ],
+                        "report": {
+                            "target": {
+                                "type": "token",
+                                "value": "token-a"
+                            },
+                            "success": false,
+                            "result": null,
+                            "error": {
+                                "class": "Kreait\\Firebase\\Exception\\Messaging\\NotFound",
+                                "message": "gone",
+                                "errors": [],
+                                "retry_after_seconds": null
+                            },
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": true
+                        },
+                        "exception": null
+                    },
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmChannel",
+                        "notifiable": "TokenNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "report"
+                        ],
+                        "report": {
+                            "target": {
+                                "type": "token",
+                                "value": "token-b"
+                            },
+                            "success": false,
+                            "result": null,
+                            "error": {
+                                "class": "Kreait\\Firebase\\Exception\\Messaging\\MessagingError",
+                                "message": "Test error",
+                                "errors": [],
+                                "retry_after_seconds": null
+                            },
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": false
+                        },
+                        "exception": null
+                    }
+                ]
+            }
+        },
+        {
+            "id": "channel:send:exactly-500-tokens",
+            "in": {
+                "route": {
+                    "$tokens": 500
+                },
+                "clients": {
+                    "default": {
+                        "send_multicast": [
+                            {
+                                "every": "success"
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": "Illuminate\\Support\\Collection",
+                "reports": [
+                    {
+                        "count": 500,
+                        "successes": 500,
+                        "failures": 0,
+                        "has_failures": false,
+                        "first_success": {
+                            "index": 0,
+                            "target": {
+                                "type": "token",
+                                "value": "token-0001"
+                            },
+                            "success": true,
+                            "result": [],
+                            "error": null,
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": false
+                        },
+                        "failed": [],
+                        "valid_tokens": {
+                            "count": 500,
+                            "first": "token-0001",
+                            "last": "token-0500"
+                        },
+                        "unknown_tokens": [],
+                        "invalid_tokens": []
+                    }
+                ],
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": {
+                                "count": 500,
+                                "first": "token-0001",
+                                "last": "token-0500"
+                            },
+                            "message": []
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "channel:send:501-tokens",
+            "in": {
+                "route": {
+                    "$tokens": 501
+                },
+                "clients": {
+                    "default": {
+                        "send_multicast": [
+                            {
+                                "every": "success"
+                            },
+                            {
+                                "every": "success"
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": "Illuminate\\Support\\Collection",
+                "reports": [
+                    {
+                        "count": 500,
+                        "successes": 500,
+                        "failures": 0,
+                        "has_failures": false,
+                        "first_success": {
+                            "index": 0,
+                            "target": {
+                                "type": "token",
+                                "value": "token-0001"
+                            },
+                            "success": true,
+                            "result": [],
+                            "error": null,
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": false
+                        },
+                        "failed": [],
+                        "valid_tokens": {
+                            "count": 500,
+                            "first": "token-0001",
+                            "last": "token-0500"
+                        },
+                        "unknown_tokens": [],
+                        "invalid_tokens": []
+                    },
+                    {
+                        "count": 1,
+                        "successes": 1,
+                        "failures": 0,
+                        "has_failures": false,
+                        "first_success": {
+                            "index": 0,
+                            "target": {
+                                "type": "token",
+                                "value": "token-0501"
+                            },
+                            "success": true,
+                            "result": [],
+                            "error": null,
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": false
+                        },
+                        "failed": [],
+                        "valid_tokens": [
+                            "token-0501"
+                        ],
+                        "unknown_tokens": [],
+                        "invalid_tokens": []
+                    }
+                ],
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": {
+                                "count": 500,
+                                "first": "token-0001",
+                                "last": "token-0500"
+                            },
+                            "message": []
+                        },
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": [
+                                "token-0501"
+                            ],
+                            "message": []
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "channel:send:failures-in-two-chunks",
+            "in": {
+                "route": {
+                    "$tokens": 501
+                },
+                "clients": {
+                    "default": {
+                        "send_multicast": [
+                            {
+                                "every": "success",
+                                "failures": [
+                                    {
+                                        "class": "NotFound",
+                                        "message": "gone"
+                                    }
+                                ]
+                            },
+                            {
+                                "every": "success",
+                                "failures": [
+                                    {
+                                        "class": "SenderIdMismatch",
+                                        "message": "other project"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "returns": "Illuminate\\Support\\Collection",
+                "reports": [
+                    {
+                        "count": 500,
+                        "successes": 499,
+                        "failures": 1,
+                        "has_failures": true,
+                        "first_success": {
+                            "index": 1,
+                            "target": {
+                                "type": "token",
+                                "value": "token-0002"
+                            },
+                            "success": true,
+                            "result": [],
+                            "error": null,
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": false
+                        },
+                        "failed": [
+                            {
+                                "index": 0,
+                                "target": {
+                                    "type": "token",
+                                    "value": "token-0001"
+                                },
+                                "success": false,
+                                "result": null,
+                                "error": {
+                                    "class": "Kreait\\Firebase\\Exception\\Messaging\\NotFound",
+                                    "message": "gone",
+                                    "errors": [],
+                                    "retry_after_seconds": null
+                                },
+                                "target_was_invalid": false,
+                                "message_was_invalid": false,
+                                "sent_to_unknown_token": true
+                            }
+                        ],
+                        "valid_tokens": {
+                            "count": 499,
+                            "first": "token-0002",
+                            "last": "token-0500"
+                        },
+                        "unknown_tokens": [
+                            "token-0001"
+                        ],
+                        "invalid_tokens": []
+                    },
+                    {
+                        "count": 1,
+                        "successes": 0,
+                        "failures": 1,
+                        "has_failures": true,
+                        "first_success": null,
+                        "failed": [
+                            {
+                                "index": 0,
+                                "target": {
+                                    "type": "token",
+                                    "value": "token-0501"
+                                },
+                                "success": false,
+                                "result": null,
+                                "error": {
+                                    "class": "Kreait\\Firebase\\Exception\\Messaging\\SenderIdMismatch",
+                                    "message": "other project",
+                                    "errors": [],
+                                    "retry_after_seconds": null
+                                },
+                                "target_was_invalid": false,
+                                "message_was_invalid": false,
+                                "sent_to_unknown_token": true
+                            }
+                        ],
+                        "valid_tokens": [],
+                        "unknown_tokens": [
+                            "token-0501"
+                        ],
+                        "invalid_tokens": []
+                    }
+                ],
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": {
+                                "count": 500,
+                                "first": "token-0001",
+                                "last": "token-0500"
+                            },
+                            "message": []
+                        },
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": [
+                                "token-0501"
+                            ],
+                            "message": []
+                        }
+                    ]
+                },
+                "events": [
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmChannel",
+                        "notifiable": "TokenNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "report"
+                        ],
+                        "report": {
+                            "target": {
+                                "type": "token",
+                                "value": "token-0001"
+                            },
+                            "success": false,
+                            "result": null,
+                            "error": {
+                                "class": "Kreait\\Firebase\\Exception\\Messaging\\NotFound",
+                                "message": "gone",
+                                "errors": [],
+                                "retry_after_seconds": null
+                            },
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": true
+                        },
+                        "exception": null
+                    },
+                    {
+                        "event": "Illuminate\\Notifications\\Events\\NotificationFailed",
+                        "channel": "NotificationChannels\\Fcm\\FcmChannel",
+                        "notifiable": "TokenNotifiable",
+                        "notification": "ConformanceNotification",
+                        "data": [
+                            "report"
+                        ],
+                        "report": {
+                            "target": {
+                                "type": "token",
+                                "value": "token-0501"
+                            },
+                            "success": false,
+                            "result": null,
+                            "error": {
+                                "class": "Kreait\\Firebase\\Exception\\Messaging\\SenderIdMismatch",
+                                "message": "other project",
+                                "errors": [],
+                                "retry_after_seconds": null
+                            },
+                            "target_was_invalid": false,
+                            "message_was_invalid": false,
+                            "sent_to_unknown_token": true
+                        },
+                        "exception": null
+                    }
+                ]
+            }
+        },
+        {
+            "id": "channel:send:client-throws",
+            "in": {
+                "route": "token",
+                "clients": {
+                    "default": {
+                        "send_multicast": [
+                            {
+                                "throws": {
+                                    "class": "InvalidArgument",
+                                    "message": "No registration tokens provided"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidArgument",
+                    "message": "No registration tokens provided"
+                },
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": [
+                                "token"
+                            ],
+                            "message": []
+                        }
+                    ]
+                },
+                "events": []
+            }
+        },
+        {
+            "id": "channel:send:client-throws-a-non-messaging-exception",
+            "in": {
+                "route": "token",
+                "clients": {
+                    "default": {
+                        "send_multicast": [
+                            {
+                                "throws": {
+                                    "class": "FirebaseInvalidArgumentException",
+                                    "message": "'from' is a reserved word and can not be used as a key in FCM data payloads"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\InvalidArgumentException",
+                    "message": "'from' is a reserved word and can not be used as a key in FCM data payloads"
+                },
+                "calls": {
+                    "default": [
+                        {
+                            "method": "send_multicast",
+                            "validate_only": false,
+                            "tokens": [
+                                "token"
+                            ],
+                            "message": []
+                        }
+                    ]
+                },
+                "events": []
+            }
+        }
+    ]
+}

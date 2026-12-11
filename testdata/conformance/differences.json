@@ -1,0 +1,40 @@
+{
+    "format_version": 1,
+    "cases": {
+        "message:data:integer-keys": {
+            "because": "PHP has one type for lists and for maps: keys that are whole numbers make `data` a JSON list, which FCM refuses, and the SDK then fails on the list. The port keeps such keys as the object keys they are.",
+            "out": {
+                "throws": null,
+                "to_array": "{\"data\":{\"0\":\"a\",\"1\":\"b\"}}"
+            }
+        },
+        "errors:send:401": {
+            "because": "PHP keeps the token FCM refused. The port forgets it when FCM answers `401` and asks the token endpoint again, so that a token that expired early or was revoked costs one request and not the rest of the sender's life. The endpoint gave the same token here, so the request itself was not repeated.",
+            "out": {
+                "token_requests": 2
+            }
+        },
+        "wire:send:data-integer-keys": {
+            "because": "PHP has one type for lists and for maps: keys that are whole numbers make `data` a JSON list, which the SDK then fails on with a `TypeError`. The port keeps such keys as the object keys they are, and sends.",
+            "out": {
+                "throws": null,
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"data\":{\"0\":\"a\",\"1\":\"b\"},\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"background\"},\"payload\":{\"aps\":{\"content-available\":1}}}}}"
+                    }
+                ],
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "token_requests": 1
+            }
+        }
+    }
+}

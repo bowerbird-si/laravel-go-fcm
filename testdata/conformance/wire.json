@@ -1,0 +1,2270 @@
+{
+    "generator": "conformance/php/generate.php",
+    "php": "8.5.12",
+    "packages": {
+        "beste/clock": "4.0.0",
+        "beste/in-memory-cache": "1.6.0",
+        "beste/json": "1.8.0",
+        "brick/math": "1.0.0",
+        "carbonphp/carbon-doctrine-types": "3.2.1",
+        "cuyz/valinor": "2.8.0",
+        "dflydev/dot-access-data": "v3.0.3",
+        "doctrine/inflector": "2.1.1",
+        "doctrine/lexer": "3.0.3",
+        "egulias/email-validator": "4.0.5",
+        "fig/http-message-util": "1.1.5",
+        "firebase/php-jwt": "v7.3.0",
+        "google/auth": "v1.56.0",
+        "google/cloud-core": "v1.75.0",
+        "google/cloud-storage": "v2.8.0",
+        "google/common-protos": "4.15.0",
+        "google/gax": "v1.52.1",
+        "google/grpc-gcp": "0.5.0",
+        "google/longrunning": "0.9.1",
+        "google/protobuf": "v5.37.0",
+        "grpc/grpc": "1.86.0",
+        "guzzlehttp/guzzle": "8.7.0",
+        "guzzlehttp/promises": "3.2.0",
+        "guzzlehttp/psr7": "3.6.1",
+        "illuminate/broadcasting": "v13.46.0",
+        "illuminate/bus": "v13.46.0",
+        "illuminate/collections": "v13.46.0",
+        "illuminate/conditionable": "v13.46.0",
+        "illuminate/console": "v13.46.0",
+        "illuminate/container": "v13.46.0",
+        "illuminate/contracts": "v13.46.0",
+        "illuminate/database": "v13.46.0",
+        "illuminate/events": "v13.46.0",
+        "illuminate/filesystem": "v13.46.0",
+        "illuminate/macroable": "v13.46.0",
+        "illuminate/mail": "v13.46.0",
+        "illuminate/notifications": "v13.46.0",
+        "illuminate/pipeline": "v13.46.0",
+        "illuminate/queue": "v13.46.0",
+        "illuminate/reflection": "v13.46.0",
+        "illuminate/support": "v13.46.0",
+        "illuminate/view": "v13.46.0",
+        "kreait/firebase-php": "8.8.0",
+        "kreait/firebase-tokens": "5.6.2",
+        "kreait/laravel-firebase": "7.3.0",
+        "laravel-notification-channels/fcm": "6.2.0",
+        "laravel/prompts": "v0.3.29",
+        "laravel/serializable-closure": "v2.2.0",
+        "lcobucci/jwt": "5.7.0",
+        "league/commonmark": "2.10.12",
+        "league/config": "v1.2.0",
+        "monolog/monolog": "3.13.0",
+        "mtdowling/jmespath.php": "2.11.0",
+        "nesbot/carbon": "3.15.2",
+        "nette/schema": "v1.4.0",
+        "nette/utils": "v4.1.6",
+        "nunomaduro/termwind": "v2.4.1",
+        "psr/cache": "3.0.0",
+        "psr/clock": "1.0.0",
+        "psr/container": "2.0.2",
+        "psr/event-dispatcher": "1.0.0",
+        "psr/http-client": "1.0.3",
+        "psr/http-factory": "1.1.0",
+        "psr/http-message": "2.0",
+        "psr/log": "3.0.2",
+        "psr/simple-cache": "3.0.0",
+        "ramsey/collection": "2.1.1",
+        "ramsey/uuid": "4.10.0",
+        "rize/uri-template": "0.4.2",
+        "symfony/cache": "v8.2.1",
+        "symfony/cache-contracts": "v3.8.1",
+        "symfony/clock": "v8.2.0",
+        "symfony/console": "v8.2.1",
+        "symfony/css-selector": "v8.2.1",
+        "symfony/deprecation-contracts": "v3.8.1",
+        "symfony/event-dispatcher": "v8.2.1",
+        "symfony/event-dispatcher-contracts": "v3.8.1",
+        "symfony/finder": "v8.2.1",
+        "symfony/mailer": "v8.2.1",
+        "symfony/mime": "v8.2.1",
+        "symfony/polyfill-ctype": "v1.37.0",
+        "symfony/polyfill-deepclone": "v1.44.1",
+        "symfony/polyfill-intl-grapheme": "v1.44.1",
+        "symfony/polyfill-intl-idn": "v1.43.0",
+        "symfony/polyfill-intl-normalizer": "v1.43.0",
+        "symfony/polyfill-mbstring": "v1.44.1",
+        "symfony/polyfill-php80": "v1.43.0",
+        "symfony/polyfill-php82": "v1.43.0",
+        "symfony/polyfill-php84": "v1.43.0",
+        "symfony/polyfill-php85": "v1.44.0",
+        "symfony/polyfill-php86": "v1.44.1",
+        "symfony/polyfill-time": "v1.42.0",
+        "symfony/process": "v8.2.1",
+        "symfony/service-contracts": "v3.8.1",
+        "symfony/string": "v8.2.1",
+        "symfony/translation": "v8.2.1",
+        "symfony/translation-contracts": "v3.8.1",
+        "symfony/var-exporter": "v8.2.0",
+        "tijsverkoyen/css-to-inline-styles": "v2.4.0",
+        "voku/portable-ascii": "2.1.1"
+    },
+    "group": "wire",
+    "cases": [
+        {
+            "id": "wire:send:alert",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title",
+                                    "body": "body"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "122",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"notification\":{\"title\":\"title\",\"body\":\"body\"},\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:alert-with-data",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ],
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "125",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"data\":{\"a\":\"b\"},\"token\":\"token\",\"notification\":{\"title\":\"title\"},\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:data-only",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "139",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"data\":{\"a\":\"b\"},\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"background\"},\"payload\":{\"aps\":{\"content-available\":1}}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:nothing-but-a-target",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "29",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\"}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:android-only",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "android",
+                            {
+                                "priority": "high"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "59",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"android\":{\"priority\":\"high\"}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:readme-example",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "Account Activated",
+                                    "body": "Your account has been activated.",
+                                    "image": "https://example.com/url-to-image-here.png"
+                                }
+                            }
+                        ],
+                        [
+                            "data",
+                            {
+                                "data1": "value",
+                                "data2": "value2"
+                            }
+                        ],
+                        [
+                            "custom",
+                            {
+                                "android": {
+                                    "notification": {
+                                        "color": "#0A0A0A",
+                                        "sound": "default"
+                                    },
+                                    "fcm_options": {
+                                        "analytics_label": "analytics"
+                                    }
+                                },
+                                "apns": {
+                                    "payload": {
+                                        "aps": {
+                                            "sound": "default"
+                                        }
+                                    },
+                                    "fcm_options": {
+                                        "analytics_label": "analytics"
+                                    }
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "451",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"data\":{\"data1\":\"value\",\"data2\":\"value2\"},\"token\":\"token\",\"notification\":{\"title\":\"Account Activated\",\"body\":\"Your account has been activated.\",\"image\":\"https://example.com/url-to-image-here.png\"},\"android\":{\"notification\":{\"color\":\"#0A0A0A\",\"sound\":\"default\"},\"fcm_options\":{\"analytics_label\":\"analytics\"}},\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"},\"payload\":{\"aps\":{\"sound\":\"default\"}},\"fcm_options\":{\"analytics_label\":\"analytics\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-alert-in-payload",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ],
+                        [
+                            "ios",
+                            {
+                                "payload": {
+                                    "aps": {
+                                        "alert": "Hello"
+                                    }
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "128",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"data\":{\"a\":\"b\"},\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"},\"payload\":{\"aps\":{\"alert\":\"Hello\"}}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-sound-only",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "ios",
+                            {
+                                "payload": {
+                                    "aps": {
+                                        "sound": "default"
+                                    }
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "113",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"},\"payload\":{\"aps\":{\"sound\":\"default\"}}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-badge-only",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "ios",
+                            {
+                                "payload": {
+                                    "aps": {
+                                        "badge": 3
+                                    }
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "105",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"},\"payload\":{\"aps\":{\"badge\":3}}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-content-available-given",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "ios",
+                            {
+                                "payload": {
+                                    "aps": {
+                                        "content-available": 1
+                                    }
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "80",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"apns\":{\"payload\":{\"aps\":{\"content-available\":1}}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-priority-only",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "ios",
+                            {
+                                "headers": {
+                                    "apns-priority": "10"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "71",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"apns\":{\"headers\":{\"apns-priority\":\"10\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-push-type-given-alert",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ],
+                        [
+                            "ios",
+                            {
+                                "headers": {
+                                    "apns-push-type": "alert"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "108",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"notification\":{\"title\":\"title\"},\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-push-type-given-background",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ],
+                        [
+                            "ios",
+                            {
+                                "headers": {
+                                    "apns-push-type": "background"
+                                },
+                                "payload": {
+                                    "user-id": "42"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "154",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"data\":{\"a\":\"b\"},\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"background\"},\"payload\":{\"user-id\":\"42\",\"aps\":{\"content-available\":1}}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-push-type-in-another-case",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ],
+                        [
+                            "ios",
+                            {
+                                "headers": {
+                                    "Apns-Push-Type": "background"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "169",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"data\":{\"a\":\"b\"},\"token\":\"token\",\"apns\":{\"headers\":{\"Apns-Push-Type\":\"background\",\"apns-push-type\":\"background\"},\"payload\":{\"aps\":{\"content-available\":1}}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-custom-data",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "ios",
+                            {
+                                "payload": {
+                                    "user-id": "42"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "137",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"background\"},\"payload\":{\"user-id\":\"42\",\"aps\":{\"content-available\":1}}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-unknown-keys-dropped",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ],
+                        [
+                            "ios",
+                            {
+                                "headers": {
+                                    "apns-priority": "5"
+                                },
+                                "payload": {
+                                    "aps": {
+                                        "sound": "bing"
+                                    }
+                                },
+                                "unknown": "dropped"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "163",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"notification\":{\"title\":\"title\"},\"apns\":{\"headers\":{\"apns-priority\":\"5\",\"apns-push-type\":\"alert\"},\"payload\":{\"aps\":{\"sound\":\"bing\"}}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-empty-sections",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ],
+                        [
+                            "ios",
+                            {
+                                "headers": [],
+                                "payload": {
+                                    "aps": {
+                                        "alert": "Hi"
+                                    }
+                                },
+                                "fcm_options": []
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "141",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"notification\":{\"title\":\"title\"},\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"},\"payload\":{\"aps\":{\"alert\":\"Hi\"}}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-null-values",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ],
+                        [
+                            "ios",
+                            {
+                                "headers": {
+                                    "apns-priority": null
+                                },
+                                "payload": {
+                                    "aps": null,
+                                    "x": null
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "108",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"notification\":{\"title\":\"title\"},\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-fcm-options-and-live-activity-token",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ],
+                        [
+                            "ios",
+                            {
+                                "payload": {
+                                    "k": "v"
+                                },
+                                "fcm_options": {
+                                    "analytics_label": "x"
+                                },
+                                "live_activity_token": "synthetic-activity-token"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "234",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"data\":{\"a\":\"b\"},\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"background\"},\"payload\":{\"k\":\"v\",\"aps\":{\"content-available\":1}},\"fcm_options\":{\"analytics_label\":\"x\"},\"live_activity_token\":\"synthetic-activity-token\"}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-zero-values-kept",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ],
+                        [
+                            "ios",
+                            {
+                                "payload": {
+                                    "badge": 0
+                                },
+                                "fcm_options": {
+                                    "analytics_label": ""
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "186",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"data\":{\"a\":\"b\"},\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"background\"},\"payload\":{\"badge\":0,\"aps\":{\"content-available\":1}},\"fcm_options\":{\"analytics_label\":\"\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:topic-target",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "topic",
+                            "news"
+                        ],
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "107",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"topic\":\"news\",\"notification\":{\"title\":\"title\"},\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:condition-target",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "condition",
+                            "'news' in topics && 'sports' in topics"
+                        ],
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "176",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"data\":{\"a\":\"b\"},\"condition\":\"'news' in topics && 'sports' in topics\",\"apns\":{\"headers\":{\"apns-push-type\":\"background\"},\"payload\":{\"aps\":{\"content-available\":1}}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:no-target",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidArgument",
+                    "message": "The given message is missing a target",
+                    "errors": [],
+                    "retry_after_seconds": null
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:send:name-and-fcm-options",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "name",
+                            "message-name"
+                        ],
+                        [
+                            "custom",
+                            {
+                                "fcm_options": {
+                                    "analytics_label": "x"
+                                },
+                                "webpush": {
+                                    "notification": {
+                                        "title": "Web title"
+                                    }
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "138",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"name\":\"message-name\",\"token\":\"token\",\"fcm_options\":{\"analytics_label\":\"x\"},\"webpush\":{\"notification\":{\"title\":\"Web title\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:reserved-data-key-from",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "from": "x"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\InvalidArgumentException",
+                    "message": "'from' is a reserved word and can not be used as a key in FCM data payloads"
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:send:reserved-data-key-message-type",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "message_type": "x"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\InvalidArgumentException",
+                    "message": "'message_type' is a reserved word and can not be used as a key in FCM data payloads"
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:send:reserved-data-key-in-another-case",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "FROM": "x"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\InvalidArgumentException",
+                    "message": "'FROM' is a reserved word and can not be used as a key in FCM data payloads"
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:send:reserved-data-prefix-google",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "google.msg": "x"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\InvalidArgumentException",
+                    "message": "'google' is a reserved prefix and can not be used as a key in FCM data payloads"
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:send:reserved-data-prefix-gcm",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "GCM_x": "1"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\InvalidArgumentException",
+                    "message": "'gcm' is a reserved prefix and can not be used as a key in FCM data payloads"
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:send:reserved-words-elsewhere-in-the-key",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "xgoogle": "1",
+                                "from-here": "2",
+                                "message_types": "3",
+                                "notification": "4"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "200",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"data\":{\"xgoogle\":\"1\",\"from-here\":\"2\",\"message_types\":\"3\",\"notification\":\"4\"},\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"background\"},\"payload\":{\"aps\":{\"content-available\":1}}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:binary-data",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "k": {
+                                    "$binary_hex": "c328"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "UnexpectedValueException",
+                    "message": "Malformed UTF-8 characters, possibly incorrectly encoded"
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:send:custom-data-is-not-a-map",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "custom",
+                            {
+                                "data": "plain"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "44",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"data\":\"plain\",\"token\":\"token\"}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:custom-notification-is-not-a-map",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "custom",
+                            {
+                                "notification": "plain"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "52",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"notification\":\"plain\"}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:validate-only",
+            "in": {
+                "op": "validate",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "129",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"notification\":{\"title\":\"title\"},\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}},\"validate_only\":true}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:custom-token-overrides",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "t1"
+                        ],
+                        [
+                            "custom",
+                            {
+                                "token": "t2"
+                            }
+                        ],
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "105",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"t2\",\"notification\":{\"title\":\"title\"},\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:empty-nested-map",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ],
+                        [
+                            "android",
+                            {
+                                "notification": []
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "138",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"notification\":{\"title\":\"title\"},\"android\":{\"notification\":[]},\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:apns-headers-not-a-map",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ],
+                        [
+                            "ios",
+                            {
+                                "headers": "10"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "TypeError",
+                    "message": "Kreait\\Firebase\\Messaging\\ApnsConfig::__construct(): Argument #1 ($headers) must be of type array, string given, called in the oracle"
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:send:apns-payload-not-a-map",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ],
+                        [
+                            "ios",
+                            {
+                                "payload": "x"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "TypeError",
+                    "message": "Kreait\\Firebase\\Messaging\\ApnsConfig::__construct(): Argument #2 ($payload) must be of type array, string given, called in the oracle"
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:send:apns-payload-aps-not-a-map",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ],
+                        [
+                            "ios",
+                            {
+                                "payload": {
+                                    "aps": "x"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "TypeError",
+                    "message": "Cannot access offset of type string on string"
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:send:apns-fcm-options-not-a-map",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            {
+                                "a": "b"
+                            }
+                        ],
+                        [
+                            "ios",
+                            {
+                                "fcm_options": "x"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "TypeError",
+                    "message": "Kreait\\Firebase\\Messaging\\ApnsConfig::__construct(): Argument #3 ($fcmOptions) must be of type array, string given, called in the oracle"
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:send:apns-not-a-map",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ],
+                        [
+                            "custom",
+                            {
+                                "apns": "x"
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "name": "projects/conformance-synthetic-project/messages/1234567890"
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "108",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"token\":\"token\",\"notification\":{\"title\":\"title\"},\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:send:custom-data-with-a-number",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "custom",
+                            {
+                                "data": {
+                                    "a": 1
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "TypeError",
+                    "message": "Kreait\\Firebase\\Messaging\\MessageData::isBinary(): Argument #1 ($value) must be of type string, int given, called in the oracle"
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:send:custom-data-as-a-list",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "custom",
+                            {
+                                "data": [
+                                    "a",
+                                    "b"
+                                ]
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "TypeError",
+                    "message": "Kreait\\Firebase\\Messaging\\MessageData::assertValidKey(): Argument #1 ($key) must be of type string, int given, called in the oracle"
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:send:data-integer-keys",
+            "in": {
+                "op": "send",
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "token"
+                        ],
+                        [
+                            "data",
+                            [
+                                "a",
+                                "b"
+                            ]
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "TypeError",
+                    "message": "Kreait\\Firebase\\Messaging\\MessageData::assertValidKey(): Argument #1 ($key) must be of type string, int given, called in the oracle"
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:multicast:three-tokens",
+            "in": {
+                "op": "send_multicast",
+                "tokens": [
+                    "token-a",
+                    "token-b",
+                    "token-c"
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "on-the-message"
+                        ],
+                        [
+                            "topic",
+                            "topic"
+                        ],
+                        [
+                            "condition",
+                            "condition"
+                        ],
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "count": 3,
+                    "successes": 3,
+                    "failures": 0,
+                    "has_failures": false,
+                    "first_success": {
+                        "index": 0,
+                        "target": {
+                            "type": "token",
+                            "value": "token-a"
+                        },
+                        "success": true,
+                        "result": {
+                            "name": "projects/conformance-synthetic-project/messages/1234567890"
+                        },
+                        "error": null,
+                        "target_was_invalid": false,
+                        "message_was_invalid": false,
+                        "sent_to_unknown_token": false
+                    },
+                    "failed": [],
+                    "valid_tokens": [
+                        "token-a",
+                        "token-b",
+                        "token-c"
+                    ],
+                    "unknown_tokens": [],
+                    "invalid_tokens": []
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "110",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"notification\":{\"title\":\"title\"},\"token\":\"token-a\",\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    },
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "110",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"notification\":{\"title\":\"title\"},\"token\":\"token-b\",\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    },
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "110",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"notification\":{\"title\":\"title\"},\"token\":\"token-c\",\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:multicast:empty-token-among-tokens",
+            "in": {
+                "op": "send_multicast",
+                "tokens": [
+                    "",
+                    "token"
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "count": 1,
+                    "successes": 1,
+                    "failures": 0,
+                    "has_failures": false,
+                    "first_success": {
+                        "index": 0,
+                        "target": {
+                            "type": "token",
+                            "value": "token"
+                        },
+                        "success": true,
+                        "result": {
+                            "name": "projects/conformance-synthetic-project/messages/1234567890"
+                        },
+                        "error": null,
+                        "target_was_invalid": false,
+                        "message_was_invalid": false,
+                        "sent_to_unknown_token": false
+                    },
+                    "failed": [],
+                    "valid_tokens": [
+                        "token"
+                    ],
+                    "unknown_tokens": [],
+                    "invalid_tokens": []
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "108",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"notification\":{\"title\":\"title\"},\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:multicast:only-empty-tokens",
+            "in": {
+                "op": "send_multicast",
+                "tokens": [
+                    "",
+                    ""
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "x"
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidArgument",
+                    "message": "No registration tokens provided",
+                    "errors": [],
+                    "retry_after_seconds": null
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:multicast:no-tokens",
+            "in": {
+                "op": "send_multicast",
+                "tokens": [],
+                "message": {
+                    "calls": [
+                        [
+                            "token",
+                            "x"
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Kreait\\Firebase\\Exception\\Messaging\\InvalidArgument",
+                    "message": "No registration tokens provided",
+                    "errors": [],
+                    "retry_after_seconds": null
+                },
+                "requests": [],
+                "token_requests": 0
+            }
+        },
+        {
+            "id": "wire:multicast:duplicate-tokens",
+            "in": {
+                "op": "send_multicast",
+                "tokens": [
+                    "token",
+                    "token"
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "count": 2,
+                    "successes": 2,
+                    "failures": 0,
+                    "has_failures": false,
+                    "first_success": {
+                        "index": 0,
+                        "target": {
+                            "type": "token",
+                            "value": "token"
+                        },
+                        "success": true,
+                        "result": {
+                            "name": "projects/conformance-synthetic-project/messages/1234567890"
+                        },
+                        "error": null,
+                        "target_was_invalid": false,
+                        "message_was_invalid": false,
+                        "sent_to_unknown_token": false
+                    },
+                    "failed": [],
+                    "valid_tokens": [
+                        "token",
+                        "token"
+                    ],
+                    "unknown_tokens": [],
+                    "invalid_tokens": []
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "108",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"notification\":{\"title\":\"title\"},\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    },
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "108",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"notification\":{\"title\":\"title\"},\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        },
+        {
+            "id": "wire:multicast:message-without-a-target",
+            "in": {
+                "op": "send_multicast",
+                "tokens": [
+                    "token"
+                ],
+                "message": {
+                    "calls": [
+                        [
+                            "notification",
+                            {
+                                "$notification": {
+                                    "title": "title"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            "out": {
+                "result": {
+                    "count": 1,
+                    "successes": 1,
+                    "failures": 0,
+                    "has_failures": false,
+                    "first_success": {
+                        "index": 0,
+                        "target": {
+                            "type": "token",
+                            "value": "token"
+                        },
+                        "success": true,
+                        "result": {
+                            "name": "projects/conformance-synthetic-project/messages/1234567890"
+                        },
+                        "error": null,
+                        "target_was_invalid": false,
+                        "message_was_invalid": false,
+                        "sent_to_unknown_token": false
+                    },
+                    "failed": [],
+                    "valid_tokens": [
+                        "token"
+                    ],
+                    "unknown_tokens": [],
+                    "invalid_tokens": []
+                },
+                "requests": [
+                    {
+                        "method": "POST",
+                        "url": "https://fcm.googleapis.com/v1/projects/conformance-synthetic-project/messages:send",
+                        "headers": {
+                            "content-type": "application/json; charset=UTF-8",
+                            "content-length": "108",
+                            "accept": "application/json, text/plain;q=0.9",
+                            "authorization": "Bearer synthetic-access-token"
+                        },
+                        "body": "{\"message\":{\"notification\":{\"title\":\"title\"},\"token\":\"token\",\"apns\":{\"headers\":{\"apns-push-type\":\"alert\"}}}}"
+                    }
+                ],
+                "token_requests": 1
+            }
+        }
+    ]
+}

@@ -1,0 +1,1058 @@
+{
+    "generator": "conformance/php/generate.php",
+    "php": "8.5.12",
+    "packages": {
+        "beste/clock": "4.0.0",
+        "beste/in-memory-cache": "1.6.0",
+        "beste/json": "1.8.0",
+        "brick/math": "1.0.0",
+        "carbonphp/carbon-doctrine-types": "3.2.1",
+        "cuyz/valinor": "2.8.0",
+        "dflydev/dot-access-data": "v3.0.3",
+        "doctrine/inflector": "2.1.1",
+        "doctrine/lexer": "3.0.3",
+        "egulias/email-validator": "4.0.5",
+        "fig/http-message-util": "1.1.5",
+        "firebase/php-jwt": "v7.3.0",
+        "google/auth": "v1.56.0",
+        "google/cloud-core": "v1.75.0",
+        "google/cloud-storage": "v2.8.0",
+        "google/common-protos": "4.15.0",
+        "google/gax": "v1.52.1",
+        "google/grpc-gcp": "0.5.0",
+        "google/longrunning": "0.9.1",
+        "google/protobuf": "v5.37.0",
+        "grpc/grpc": "1.86.0",
+        "guzzlehttp/guzzle": "8.7.0",
+        "guzzlehttp/promises": "3.2.0",
+        "guzzlehttp/psr7": "3.6.1",
+        "illuminate/broadcasting": "v13.46.0",
+        "illuminate/bus": "v13.46.0",
+        "illuminate/collections": "v13.46.0",
+        "illuminate/conditionable": "v13.46.0",
+        "illuminate/console": "v13.46.0",
+        "illuminate/container": "v13.46.0",
+        "illuminate/contracts": "v13.46.0",
+        "illuminate/database": "v13.46.0",
+        "illuminate/events": "v13.46.0",
+        "illuminate/filesystem": "v13.46.0",
+        "illuminate/macroable": "v13.46.0",
+        "illuminate/mail": "v13.46.0",
+        "illuminate/notifications": "v13.46.0",
+        "illuminate/pipeline": "v13.46.0",
+        "illuminate/queue": "v13.46.0",
+        "illuminate/reflection": "v13.46.0",
+        "illuminate/support": "v13.46.0",
+        "illuminate/view": "v13.46.0",
+        "kreait/firebase-php": "8.8.0",
+        "kreait/firebase-tokens": "5.6.2",
+        "kreait/laravel-firebase": "7.3.0",
+        "laravel-notification-channels/fcm": "6.2.0",
+        "laravel/prompts": "v0.3.29",
+        "laravel/serializable-closure": "v2.2.0",
+        "lcobucci/jwt": "5.7.0",
+        "league/commonmark": "2.10.12",
+        "league/config": "v1.2.0",
+        "monolog/monolog": "3.13.0",
+        "mtdowling/jmespath.php": "2.11.0",
+        "nesbot/carbon": "3.15.2",
+        "nette/schema": "v1.4.0",
+        "nette/utils": "v4.1.6",
+        "nunomaduro/termwind": "v2.4.1",
+        "psr/cache": "3.0.0",
+        "psr/clock": "1.0.0",
+        "psr/container": "2.0.2",
+        "psr/event-dispatcher": "1.0.0",
+        "psr/http-client": "1.0.3",
+        "psr/http-factory": "1.1.0",
+        "psr/http-message": "2.0",
+        "psr/log": "3.0.2",
+        "psr/simple-cache": "3.0.0",
+        "ramsey/collection": "2.1.1",
+        "ramsey/uuid": "4.10.0",
+        "rize/uri-template": "0.4.2",
+        "symfony/cache": "v8.2.1",
+        "symfony/cache-contracts": "v3.8.1",
+        "symfony/clock": "v8.2.0",
+        "symfony/console": "v8.2.1",
+        "symfony/css-selector": "v8.2.1",
+        "symfony/deprecation-contracts": "v3.8.1",
+        "symfony/event-dispatcher": "v8.2.1",
+        "symfony/event-dispatcher-contracts": "v3.8.1",
+        "symfony/finder": "v8.2.1",
+        "symfony/mailer": "v8.2.1",
+        "symfony/mime": "v8.2.1",
+        "symfony/polyfill-ctype": "v1.37.0",
+        "symfony/polyfill-deepclone": "v1.44.1",
+        "symfony/polyfill-intl-grapheme": "v1.44.1",
+        "symfony/polyfill-intl-idn": "v1.43.0",
+        "symfony/polyfill-intl-normalizer": "v1.43.0",
+        "symfony/polyfill-mbstring": "v1.44.1",
+        "symfony/polyfill-php80": "v1.43.0",
+        "symfony/polyfill-php82": "v1.43.0",
+        "symfony/polyfill-php84": "v1.43.0",
+        "symfony/polyfill-php85": "v1.44.0",
+        "symfony/polyfill-php86": "v1.44.1",
+        "symfony/polyfill-time": "v1.42.0",
+        "symfony/process": "v8.2.1",
+        "symfony/service-contracts": "v3.8.1",
+        "symfony/string": "v8.2.1",
+        "symfony/translation": "v8.2.1",
+        "symfony/translation-contracts": "v3.8.1",
+        "symfony/var-exporter": "v8.2.0",
+        "tijsverkoyen/css-to-inline-styles": "v2.4.0",
+        "voku/portable-ascii": "2.1.1"
+    },
+    "group": "message",
+    "cases": [
+        {
+            "id": "message:create:empty",
+            "in": [],
+            "out": {
+                "to_array": "[]",
+                "json_encode": "[]"
+            }
+        },
+        {
+            "id": "message:create:all-arguments",
+            "in": {
+                "create": {
+                    "name": "name",
+                    "token": "token",
+                    "topic": "topic",
+                    "condition": "'news' in topics && 'sports' in topics",
+                    "data": {
+                        "a": "b"
+                    },
+                    "custom": {
+                        "android": {
+                            "notification": {
+                                "color": "#0A0A0A"
+                            }
+                        }
+                    },
+                    "notification": {
+                        "$notification": {
+                            "title": "title",
+                            "body": "body",
+                            "image": "image"
+                        }
+                    }
+                }
+            },
+            "out": {
+                "to_array": "{\"name\":\"name\",\"data\":{\"a\":\"b\"},\"token\":\"token\",\"topic\":\"topic\",\"condition\":\"'news' in topics && 'sports' in topics\",\"notification\":{\"title\":\"title\",\"body\":\"body\",\"image\":\"image\"},\"android\":{\"notification\":{\"color\":\"#0A0A0A\"}}}",
+                "json_encode": "{\"name\":\"name\",\"data\":{\"a\":\"b\"},\"token\":\"token\",\"topic\":\"topic\",\"condition\":\"'news' in topics && 'sports' in topics\",\"notification\":{\"title\":\"title\",\"body\":\"body\",\"image\":\"image\"},\"android\":{\"notification\":{\"color\":\"#0A0A0A\"}}}"
+            }
+        },
+        {
+            "id": "message:create:notification-only",
+            "in": {
+                "create": {
+                    "notification": {
+                        "$notification": {
+                            "title": "title"
+                        }
+                    }
+                }
+            },
+            "out": {
+                "to_array": "{\"notification\":{\"title\":\"title\"}}",
+                "json_encode": "{\"notification\":{\"title\":\"title\"}}"
+            }
+        },
+        {
+            "id": "message:create:null-arguments",
+            "in": {
+                "create": {
+                    "name": null,
+                    "token": null,
+                    "topic": null,
+                    "condition": null,
+                    "data": null,
+                    "custom": null,
+                    "notification": null
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "Error",
+                    "message": "Only arrays and Traversables can be unpacked, null given"
+                }
+            }
+        },
+        {
+            "id": "message:create:falsy-arguments",
+            "in": {
+                "create": {
+                    "name": "0",
+                    "token": "",
+                    "topic": "0",
+                    "condition": "",
+                    "data": [],
+                    "custom": {
+                        "apns": []
+                    },
+                    "notification": {
+                        "$notification": {
+                            "title": "0",
+                            "body": "",
+                            "image": null
+                        }
+                    }
+                }
+            },
+            "out": {
+                "to_array": "[]",
+                "json_encode": "[]"
+            }
+        },
+        {
+            "id": "message:create:notification-as-array",
+            "in": {
+                "create": {
+                    "notification": {
+                        "title": "title"
+                    }
+                }
+            },
+            "out": {
+                "throws": {
+                    "class": "TypeError",
+                    "message": "NotificationChannels\\Fcm\\FcmMessage::__construct(): Argument #7 ($notification) must be of type ?NotificationChannels\\Fcm\\Resources\\Notification, array given, called in the oracle"
+                }
+            }
+        },
+        {
+            "id": "message:name:set",
+            "in": {
+                "calls": [
+                    [
+                        "name",
+                        "name"
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"name\":\"name\"}",
+                "json_encode": "{\"name\":\"name\"}"
+            }
+        },
+        {
+            "id": "message:name:empty-string",
+            "in": {
+                "calls": [
+                    [
+                        "name",
+                        ""
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "[]",
+                "json_encode": "[]"
+            }
+        },
+        {
+            "id": "message:name:zero-string",
+            "in": {
+                "calls": [
+                    [
+                        "name",
+                        "0"
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "[]",
+                "json_encode": "[]"
+            }
+        },
+        {
+            "id": "message:name:replaced",
+            "in": {
+                "calls": [
+                    [
+                        "name",
+                        "first"
+                    ],
+                    [
+                        "name",
+                        "second"
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"name\":\"second\"}",
+                "json_encode": "{\"name\":\"second\"}"
+            }
+        },
+        {
+            "id": "message:name:unset",
+            "in": {
+                "calls": [
+                    [
+                        "name",
+                        "name"
+                    ],
+                    [
+                        "name",
+                        null
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "[]",
+                "json_encode": "[]"
+            }
+        },
+        {
+            "id": "message:token:set",
+            "in": {
+                "calls": [
+                    [
+                        "token",
+                        "token"
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"token\":\"token\"}",
+                "json_encode": "{\"token\":\"token\"}"
+            }
+        },
+        {
+            "id": "message:token:zero-string",
+            "in": {
+                "calls": [
+                    [
+                        "token",
+                        "0"
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "[]",
+                "json_encode": "[]"
+            }
+        },
+        {
+            "id": "message:topic:set",
+            "in": {
+                "calls": [
+                    [
+                        "topic",
+                        "topic"
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"topic\":\"topic\"}",
+                "json_encode": "{\"topic\":\"topic\"}"
+            }
+        },
+        {
+            "id": "message:condition:set",
+            "in": {
+                "calls": [
+                    [
+                        "condition",
+                        "'news' in topics && 'sports' in topics"
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"condition\":\"'news' in topics && 'sports' in topics\"}",
+                "json_encode": "{\"condition\":\"'news' in topics && 'sports' in topics\"}"
+            }
+        },
+        {
+            "id": "message:target:all-three",
+            "in": {
+                "calls": [
+                    [
+                        "token",
+                        "token"
+                    ],
+                    [
+                        "topic",
+                        "topic"
+                    ],
+                    [
+                        "condition",
+                        "condition"
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"token\":\"token\",\"topic\":\"topic\",\"condition\":\"condition\"}",
+                "json_encode": "{\"token\":\"token\",\"topic\":\"topic\",\"condition\":\"condition\"}"
+            }
+        },
+        {
+            "id": "message:data:set",
+            "in": {
+                "calls": [
+                    [
+                        "data",
+                        {
+                            "a": "b"
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"data\":{\"a\":\"b\"}}",
+                "json_encode": "{\"data\":{\"a\":\"b\"}}"
+            }
+        },
+        {
+            "id": "message:data:replaced",
+            "in": {
+                "calls": [
+                    [
+                        "data",
+                        {
+                            "a": "b"
+                        }
+                    ],
+                    [
+                        "data",
+                        {
+                            "c": "d",
+                            "e": "f"
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"data\":{\"c\":\"d\",\"e\":\"f\"}}",
+                "json_encode": "{\"data\":{\"c\":\"d\",\"e\":\"f\"}}"
+            }
+        },
+        {
+            "id": "message:data:empty",
+            "in": {
+                "calls": [
+                    [
+                        "data",
+                        {
+                            "a": "b"
+                        }
+                    ],
+                    [
+                        "data",
+                        []
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "[]",
+                "json_encode": "[]"
+            }
+        },
+        {
+            "id": "message:data:zero-string-values",
+            "in": {
+                "calls": [
+                    [
+                        "data",
+                        {
+                            "a": "0",
+                            "b": ""
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"data\":{\"a\":\"0\",\"b\":\"\"}}",
+                "json_encode": "{\"data\":{\"a\":\"0\",\"b\":\"\"}}"
+            }
+        },
+        {
+            "id": "message:data:non-string-value",
+            "in": {
+                "calls": [
+                    [
+                        "data",
+                        {
+                            "a": 1
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "throws": {
+                    "class": "InvalidArgumentException",
+                    "message": "Data values must be strings."
+                }
+            }
+        },
+        {
+            "id": "message:data:non-string-after-strings",
+            "in": {
+                "calls": [
+                    [
+                        "data",
+                        {
+                            "a": "b",
+                            "c": true
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "throws": {
+                    "class": "InvalidArgumentException",
+                    "message": "Data values must be strings."
+                }
+            }
+        },
+        {
+            "id": "message:data:integer-keys",
+            "in": {
+                "calls": [
+                    [
+                        "data",
+                        [
+                            "a",
+                            "b"
+                        ]
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"data\":[\"a\",\"b\"]}",
+                "json_encode": "{\"data\":[\"a\",\"b\"]}"
+            }
+        },
+        {
+            "id": "message:custom:set",
+            "in": {
+                "calls": [
+                    [
+                        "name",
+                        "name"
+                    ],
+                    [
+                        "custom",
+                        {
+                            "notification": {
+                                "title": "title"
+                            }
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"name\":\"name\",\"notification\":{\"title\":\"title\"}}",
+                "json_encode": "{\"name\":\"name\",\"notification\":{\"title\":\"title\"}}"
+            }
+        },
+        {
+            "id": "message:custom:replaced",
+            "in": {
+                "calls": [
+                    [
+                        "custom",
+                        {
+                            "a": 1
+                        }
+                    ],
+                    [
+                        "custom",
+                        {
+                            "b": 2
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"b\":2}",
+                "json_encode": "{\"b\":2}"
+            }
+        },
+        {
+            "id": "message:custom:overrides-token",
+            "in": {
+                "calls": [
+                    [
+                        "token",
+                        "t1"
+                    ],
+                    [
+                        "custom",
+                        {
+                            "token": "t2"
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"token\":\"t2\"}",
+                "json_encode": "{\"token\":\"t2\"}"
+            }
+        },
+        {
+            "id": "message:custom:overrides-notification",
+            "in": {
+                "calls": [
+                    [
+                        "notification",
+                        {
+                            "$notification": {
+                                "title": "title"
+                            }
+                        }
+                    ],
+                    [
+                        "custom",
+                        {
+                            "notification": {
+                                "title": "other"
+                            }
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"notification\":{\"title\":\"other\"}}",
+                "json_encode": "{\"notification\":{\"title\":\"other\"}}"
+            }
+        },
+        {
+            "id": "message:custom:after-notification",
+            "in": {
+                "calls": [
+                    [
+                        "notification",
+                        {
+                            "$notification": {
+                                "title": "title"
+                            }
+                        }
+                    ],
+                    [
+                        "custom",
+                        {
+                            "android": {
+                                "notification": {
+                                    "color": "#000000"
+                                }
+                            }
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"notification\":{\"title\":\"title\"},\"android\":{\"notification\":{\"color\":\"#000000\"}}}",
+                "json_encode": "{\"notification\":{\"title\":\"title\"},\"android\":{\"notification\":{\"color\":\"#000000\"}}}"
+            }
+        },
+        {
+            "id": "message:custom:falsy-values",
+            "in": {
+                "calls": [
+                    [
+                        "custom",
+                        {
+                            "false": false,
+                            "zero": 0,
+                            "zero-float": 0.0,
+                            "empty": "",
+                            "zero-string": "0",
+                            "list": [],
+                            "none": null,
+                            "true": true,
+                            "zero-point-zero": "0.0",
+                            "one": 1
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"true\":true,\"zero-point-zero\":\"0.0\",\"one\":1}",
+                "json_encode": "{\"true\":true,\"zero-point-zero\":\"0.0\",\"one\":1}"
+            }
+        },
+        {
+            "id": "message:custom:empty",
+            "in": {
+                "calls": [
+                    [
+                        "custom",
+                        {
+                            "a": 1
+                        }
+                    ],
+                    [
+                        "custom",
+                        []
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "[]",
+                "json_encode": "[]"
+            }
+        },
+        {
+            "id": "message:android:set",
+            "in": {
+                "calls": [
+                    [
+                        "notification",
+                        {
+                            "$notification": {
+                                "title": "title",
+                                "body": "body"
+                            }
+                        }
+                    ],
+                    [
+                        "android",
+                        {
+                            "notification": {
+                                "channel_id": "channel_id"
+                            }
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"notification\":{\"title\":\"title\",\"body\":\"body\"},\"android\":{\"notification\":{\"channel_id\":\"channel_id\"}}}",
+                "json_encode": "{\"notification\":{\"title\":\"title\",\"body\":\"body\"},\"android\":{\"notification\":{\"channel_id\":\"channel_id\"}}}"
+            }
+        },
+        {
+            "id": "message:ios:set",
+            "in": {
+                "calls": [
+                    [
+                        "ios",
+                        {
+                            "payload": {
+                                "aps": {
+                                    "sound": "sound"
+                                }
+                            }
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"apns\":{\"payload\":{\"aps\":{\"sound\":\"sound\"}}}}",
+                "json_encode": "{\"apns\":{\"payload\":{\"aps\":{\"sound\":\"sound\"}}}}"
+            }
+        },
+        {
+            "id": "message:android:keeps-the-others",
+            "in": {
+                "calls": [
+                    [
+                        "custom",
+                        {
+                            "meta": {
+                                "a": 1
+                            }
+                        }
+                    ],
+                    [
+                        "android",
+                        {
+                            "notification": {
+                                "color": "#000000"
+                            }
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"meta\":{\"a\":1},\"android\":{\"notification\":{\"color\":\"#000000\"}}}",
+                "json_encode": "{\"meta\":{\"a\":1},\"android\":{\"notification\":{\"color\":\"#000000\"}}}"
+            }
+        },
+        {
+            "id": "message:android:replaces-its-own",
+            "in": {
+                "calls": [
+                    [
+                        "android",
+                        {
+                            "a": 1
+                        }
+                    ],
+                    [
+                        "android",
+                        {
+                            "b": 2
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"android\":{\"b\":2}}",
+                "json_encode": "{\"android\":{\"b\":2}}"
+            }
+        },
+        {
+            "id": "message:android:keeps-its-place",
+            "in": {
+                "calls": [
+                    [
+                        "custom",
+                        {
+                            "android": {
+                                "notification": {
+                                    "color": "#000000"
+                                }
+                            },
+                            "meta": {
+                                "a": 1
+                            }
+                        }
+                    ],
+                    [
+                        "android",
+                        {
+                            "notification": {
+                                "channel_id": "channel_id"
+                            }
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"android\":{\"notification\":{\"channel_id\":\"channel_id\"}},\"meta\":{\"a\":1}}",
+                "json_encode": "{\"android\":{\"notification\":{\"channel_id\":\"channel_id\"}},\"meta\":{\"a\":1}}"
+            }
+        },
+        {
+            "id": "message:android:empty",
+            "in": {
+                "calls": [
+                    [
+                        "android",
+                        {
+                            "a": 1
+                        }
+                    ],
+                    [
+                        "android",
+                        []
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "[]",
+                "json_encode": "[]"
+            }
+        },
+        {
+            "id": "message:ios:replaces-its-own",
+            "in": {
+                "calls": [
+                    [
+                        "ios",
+                        {
+                            "a": 1
+                        }
+                    ],
+                    [
+                        "ios",
+                        {
+                            "b": 2
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"apns\":{\"b\":2}}",
+                "json_encode": "{\"apns\":{\"b\":2}}"
+            }
+        },
+        {
+            "id": "message:android:null-custom",
+            "in": {
+                "create": {
+                    "custom": null
+                },
+                "calls": [
+                    [
+                        "android",
+                        {
+                            "a": 1
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "throws": {
+                    "class": "Error",
+                    "message": "Only arrays and Traversables can be unpacked, null given"
+                }
+            }
+        },
+        {
+            "id": "message:ios:null-custom",
+            "in": {
+                "create": {
+                    "custom": null
+                },
+                "calls": [
+                    [
+                        "ios",
+                        {
+                            "a": 1
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "throws": {
+                    "class": "Error",
+                    "message": "Only arrays and Traversables can be unpacked, null given"
+                }
+            }
+        },
+        {
+            "id": "message:notification:set",
+            "in": {
+                "calls": [
+                    [
+                        "notification",
+                        {
+                            "$notification": {
+                                "title": "title"
+                            }
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"notification\":{\"title\":\"title\"}}",
+                "json_encode": "{\"notification\":{\"title\":\"title\"}}"
+            }
+        },
+        {
+            "id": "message:notification:empty",
+            "in": {
+                "calls": [
+                    [
+                        "notification",
+                        {
+                            "$notification": []
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "[]",
+                "json_encode": "[]"
+            }
+        },
+        {
+            "id": "message:notification:replaced",
+            "in": {
+                "calls": [
+                    [
+                        "notification",
+                        {
+                            "$notification": {
+                                "title": "first"
+                            }
+                        }
+                    ],
+                    [
+                        "notification",
+                        {
+                            "$notification": {
+                                "body": "second"
+                            }
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"notification\":{\"body\":\"second\"}}",
+                "json_encode": "{\"notification\":{\"body\":\"second\"}}"
+            }
+        },
+        {
+            "id": "message:notification:unset",
+            "in": {
+                "calls": [
+                    [
+                        "notification",
+                        {
+                            "$notification": {
+                                "title": "title"
+                            }
+                        }
+                    ],
+                    [
+                        "notification",
+                        null
+                    ]
+                ]
+            },
+            "out": {
+                "throws": {
+                    "class": "TypeError",
+                    "message": "NotificationChannels\\Fcm\\FcmMessage::notification(): Argument #1 ($notification) must be of type NotificationChannels\\Fcm\\Resources\\Notification, null given, called in the oracle"
+                }
+            }
+        },
+        {
+            "id": "message:readme-example",
+            "in": {
+                "create": {
+                    "notification": {
+                        "$notification": {
+                            "title": "Account Activated",
+                            "body": "Your account has been activated.",
+                            "image": "https://example.com/url-to-image-here.png"
+                        }
+                    }
+                },
+                "calls": [
+                    [
+                        "data",
+                        {
+                            "data1": "value",
+                            "data2": "value2"
+                        }
+                    ],
+                    [
+                        "custom",
+                        {
+                            "android": {
+                                "notification": {
+                                    "color": "#0A0A0A",
+                                    "sound": "default"
+                                },
+                                "fcm_options": {
+                                    "analytics_label": "analytics"
+                                }
+                            },
+                            "apns": {
+                                "payload": {
+                                    "aps": {
+                                        "sound": "default"
+                                    }
+                                },
+                                "fcm_options": {
+                                    "analytics_label": "analytics"
+                                }
+                            }
+                        }
+                    ]
+                ]
+            },
+            "out": {
+                "to_array": "{\"data\":{\"data1\":\"value\",\"data2\":\"value2\"},\"notification\":{\"title\":\"Account Activated\",\"body\":\"Your account has been activated.\",\"image\":\"https://example.com/url-to-image-here.png\"},\"android\":{\"notification\":{\"color\":\"#0A0A0A\",\"sound\":\"default\"},\"fcm_options\":{\"analytics_label\":\"analytics\"}},\"apns\":{\"payload\":{\"aps\":{\"sound\":\"default\"}},\"fcm_options\":{\"analytics_label\":\"analytics\"}}}",
+                "json_encode": "{\"data\":{\"data1\":\"value\",\"data2\":\"value2\"},\"notification\":{\"title\":\"Account Activated\",\"body\":\"Your account has been activated.\",\"image\":\"https://example.com/url-to-image-here.png\"},\"android\":{\"notification\":{\"color\":\"#0A0A0A\",\"sound\":\"default\"},\"fcm_options\":{\"analytics_label\":\"analytics\"}},\"apns\":{\"payload\":{\"aps\":{\"sound\":\"default\"}},\"fcm_options\":{\"analytics_label\":\"analytics\"}}}"
+            }
+        }
+    ]
+}

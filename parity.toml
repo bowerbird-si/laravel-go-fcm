@@ -1,0 +1,396 @@
+# The PHP parity contract for this port. Format: the kit's parity/README.md.
+# Validate with `scripts/kit parity validate`; the README's parity table is generated from it.
+schema = 1
+
+[upstream]
+package = "laravel-notification-channels/fcm"
+version = "6.2.0"
+commit = "8fd8601614b5f1706392ff5429d9e267f765eb00"     # the full commit SHA of that release
+license = "MIT"
+url = "https://github.com/laravel-notification-channels/fcm"
+
+[fixtures]
+# The fixtures come from their owner, another port of the same package. `scripts/kit parity sync`
+# copies them into `path` and copies the owner's count here; the owner's ability ids are shared.
+count = 194
+source = "github.com/bowerbird-si/laravel-rust-fcm@bd40006304a02279b52e6d11ca20a24eeb439955:conformance/fixtures"
+path = "testdata/conformance"
+
+[parity]
+level = "partial"
+verified = 2026-12-11
+
+# The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
+# row's status and tests for this port; the ids stay the owner's.
+
+[[ability]]
+id = "message.create"
+upstream = "new FcmMessage(...$args) / FcmMessage::create(...$args)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "message.name"
+upstream = "FcmMessage::name(?string $name)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "message.token"
+upstream = "FcmMessage::token(?string $token)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "message.topic"
+upstream = "FcmMessage::topic(?string $topic)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "message.condition"
+upstream = "FcmMessage::condition(?string $condition)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "message.data"
+upstream = "data(?array $data): replaces the data and refuses a value that is not a string"
+status = "planned"
+core = true
+
+[[ability]]
+id = "message.custom"
+upstream = "custom(?array $custom = []): replaces every custom option"
+status = "planned"
+core = true
+
+[[ability]]
+id = "message.android"
+upstream = "android(?array $options = []): custom['android']"
+status = "planned"
+core = true
+
+[[ability]]
+id = "message.ios"
+upstream = "ios(?array $options = []): custom['apns']"
+status = "planned"
+core = true
+
+[[ability]]
+id = "message.using-client"
+upstream = "usingClient(Messaging $client): the message names the client that sends it"
+status = "planned"
+core = true
+
+[[ability]]
+id = "message.to-array"
+upstream = "toArray(): key order, and array_filter dropping falsy values"
+status = "planned"
+core = true
+
+[[ability]]
+id = "message.json-serialize"
+upstream = "jsonSerialize(): the same array, so json_encode($message) writes the same JSON"
+status = "planned"
+core = false
+
+[[ability]]
+id = "message.notification"
+upstream = "FcmMessage::notification(Notification $notification): the notification the device shows"
+status = "planned"
+core = true
+
+[[ability]]
+id = "message.nullable-setters"
+upstream = "name(), token(), topic(), condition(), android() and ios() take null to empty the field. data(null) and custom(null) throw, in data() and in toArray(), and are no model"
+status = "planned"
+core = false
+
+[[ability]]
+id = "notification.nullable-setters"
+upstream = "title(), body() and image() take null to empty the field"
+status = "planned"
+core = false
+
+[[ability]]
+id = "message.properties"
+upstream = "The public properties $name to $client, read and written directly"
+status = "planned"
+core = false
+
+[[ability]]
+id = "message.macroable"
+upstream = "Macroable: macro(), mixin(), hasMacro(), flushMacros(), __call(), __callStatic()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "notification.create"
+upstream = "new Notification(...$args) / Notification::create(...$args)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "notification.title"
+upstream = "Notification::title(?string $title)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "notification.body"
+upstream = "Notification::body(?string $body)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "notification.image"
+upstream = "Notification::image(?string $image)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "notification.to-array"
+upstream = "Notification::toArray()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "notification.properties"
+upstream = "The public properties $title, $body, $image"
+status = "planned"
+core = false
+
+[[ability]]
+id = "resource.create"
+upstream = "FcmResource::create(...$args) and its abstract toArray(): the base a resource of one's own extends"
+status = "planned"
+core = false
+
+[[ability]]
+id = "channel.construct"
+upstream = "new FcmChannel(Dispatcher $events, Messaging $client)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "channel.tokens-per-request"
+upstream = "FcmChannel::TOKENS_PER_REQUEST = 500: the tokens are sent in chunks"
+status = "planned"
+core = false
+
+[[ability]]
+id = "channel.send"
+upstream = "FcmChannel::send(mixed $notifiable, Notification $notification)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "channel.send.return"
+upstream = "send() returns a Collection of MulticastSendReport, one per chunk"
+status = "planned"
+core = false
+
+[[ability]]
+id = "channel.send.route"
+upstream = "routeNotificationForFcm(): a token or an array of them; none, and PHP returns null"
+status = "planned"
+core = true
+
+[[ability]]
+id = "channel.send.tokens"
+upstream = "Tokens that are '' are left out; when none are left, InvalidArgument escapes send()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "channel.send.custom-client"
+upstream = "$message->client ?? $this->client"
+status = "planned"
+core = false
+
+[[ability]]
+id = "channel.check-report-for-failures"
+upstream = "checkReportForFailures(): one event per failed SendReport, in every chunk"
+status = "planned"
+core = false
+
+[[ability]]
+id = "channel.dispatch-failed-notification"
+upstream = "NotificationFailed($notifiable, $notification, FcmChannel::class, ['report' => $report])"
+status = "planned"
+core = false
+
+[[ability]]
+id = "topic-channel.construct"
+upstream = "new FcmTopicChannel(Dispatcher $events, Messaging $client)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "topic-channel.send"
+upstream = "FcmTopicChannel::send(): the anonymous route's topic, else the message's own"
+status = "planned"
+core = true
+
+[[ability]]
+id = "topic-channel.send.route-wins"
+upstream = "$message->topic($topic), then send(): the message goes on the wire as it stands, a token or a condition its options name included"
+status = "planned"
+core = false
+
+[[ability]]
+id = "topic-channel.send.return"
+upstream = "send() returns what the client returned: FCM's reply as an array"
+status = "planned"
+core = false
+
+[[ability]]
+id = "topic-channel.send.no-topic"
+upstream = "No topic, or one that is empty: PHP returns null"
+status = "planned"
+core = false
+
+[[ability]]
+id = "topic-channel.send.custom-client"
+upstream = "$message->client ?? $this->client"
+status = "planned"
+core = false
+
+[[ability]]
+id = "topic-channel.dispatch-failed-notification"
+upstream = "NotificationFailed(..., FcmTopicChannel::class, ['exception' => $e]), then null"
+status = "planned"
+core = false
+
+[[ability]]
+id = "client.send"
+upstream = "Kreait\\Firebase\\Contract\\Messaging::send($message): one request, FCM's reply as an array"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.send-all"
+upstream = "Messaging::sendAll($messages, bool $validateOnly = false): each message to its own target, one request each, one report each"
+status = "planned"
+core = false
+
+[[ability]]
+id = "client.send-multicast"
+upstream = "Messaging::sendMulticast($message, $tokens): one request per token, its target replaced"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.apns-push-type"
+upstream = "SetApnsPushTypeIfNeeded: apns.headers.apns-push-type"
+status = "planned"
+core = false
+
+[[ability]]
+id = "client.apns-content-available"
+upstream = "SetApnsContentAvailableIfNeeded: aps.content-available = 1 on a data-only message"
+status = "planned"
+core = false
+
+[[ability]]
+id = "client.apns-normalise"
+upstream = "ApnsConfig::toArray() when a processor changes the message"
+status = "planned"
+core = false
+
+[[ability]]
+id = "client.data-keys"
+upstream = "MessageData::fromArray(): reserved words, reserved prefixes, values that are strings"
+status = "planned"
+core = false
+
+[[ability]]
+id = "client.errors"
+upstream = "MessagingApiExceptionConverter: status to exception class, message, errors(), retryAfter()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.errors.connection"
+upstream = "A network failure: ApiConnectionFailed"
+status = "planned"
+core = false
+
+[[ability]]
+id = "client.replies.redirect"
+upstream = "A 3xx reply with a JSON body: the fulfilled handler takes it for a success"
+status = "planned"
+core = false
+
+[[ability]]
+id = "client.auth"
+upstream = "The service account's access token, cached by Google\\Auth\\FetchAuthTokenCache"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.auth.refused-token"
+upstream = "FCM's 401: the report says AuthenticationError, and the cached token is kept"
+status = "planned"
+core = false
+
+[[ability]]
+id = "client.auth.refresh-margin"
+upstream = "FetchAuthTokenCache asks again ten seconds before the cached token expires"
+status = "planned"
+core = false
+
+[[ability]]
+id = "client.auth.scopes"
+upstream = "The assertion asks for the eight scopes of Kreait\\Firebase\\Factory::API_CLIENT_SCOPES"
+status = "planned"
+core = false
+
+[[ability]]
+id = "report.send-report"
+upstream = "SendReport: target(), isSuccess(), isFailure(), result(), error()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "report.send-report.invalid-token"
+upstream = "SendReport::messageTargetWasInvalid()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "report.send-report.invalid-message"
+upstream = "SendReport::messageWasInvalid()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "report.send-report.unknown-token"
+upstream = "SendReport::messageWasSentToUnknownToken()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "report.send-report.message"
+upstream = "SendReport::message(): the message the report is of"
+status = "planned"
+core = false
+
+[[ability]]
+id = "report.multicast"
+upstream = "MulticastSendReport: getItems(), successes(), failures(), hasFailures(), count()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "report.multicast.tokens"
+upstream = "MulticastSendReport: validTokens(), unknownTokens(), invalidTokens()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "config.credentials"
+upstream = "FIREBASE_CREDENTIALS, read by kreait/laravel-firebase"
+status = "planned"
+core = false
