@@ -98,12 +98,31 @@ type tokenCache struct {
 // tokenExchange belongs to one cache generation. Its state is guarded by
 // tokenCache.mu. Closing done publishes the result to all waiting callers.
 type tokenExchange struct {
-	gen     uint64
-	waiters int
-	cancel  context.CancelFunc
-	done    chan struct{}
-	token   string
-	err     error
+	gen        uint64
+	waiters    int
+	cancel     context.CancelFunc
+	done       chan struct{}
+	token      string
+	err        error
+	refused    [][]byte
+	superseded bool
+}
+
+func (e *tokenExchange) isRefused(token string) bool {
+	b := []byte(token)
+	for _, r := range e.refused {
+		if subtle.ConstantTimeCompare(r, b) == 1 {
+			return true
+		}
+	}
+	return false
+}
+
+func (e *tokenExchange) clearRefused() {
+	for _, r := range e.refused {
+		clear(r)
+	}
+	e.refused = nil
 }
 
 // cached returns the current token before its refresh window. The caller
@@ -117,9 +136,11 @@ func (c *tokenCache) cached(now uint64) (string, bool) {
 }
 
 // invalidate clears any cached entry matching token using a constant-time
-// comparison and advances the cache generation only when the refused token
-// was the active entry, so concurrent 401s for the same token share one
-// refresh exchange and late 401s cannot disturb a newer token.
+// comparison and advances the cache generation when the refused token was the
+// active entry, so concurrent 401s for the same token share one refresh
+// exchange. If the cache already rotated to a different entry while an older
+// exchange is in flight, the refused token is recorded on that exchange so it
+// cannot reinstate the refused token.
 func (c *tokenCache) invalidate(token string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -127,6 +148,10 @@ func (c *tokenCache) invalidate(token string) {
 		clear(c.entry.token)
 		c.entry = nil
 		c.gen++
+		return
+	}
+	if c.entry != nil && c.flight != nil && !c.flight.isRefused(token) {
+		c.flight.refused = append(c.flight.refused, []byte(token))
 	}
 }
 

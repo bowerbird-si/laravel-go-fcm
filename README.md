@@ -177,7 +177,7 @@ Install the module, register `laravelfcm.New()` in `bootstrap/app.go`, and confi
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-63 tests · 194 PHP fixtures · 6 fuzz targets (counted by `kit readme`)
+64 tests · 194 PHP fixtures · 6 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

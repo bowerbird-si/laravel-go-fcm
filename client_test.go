@@ -1352,6 +1352,90 @@ func TestSupersededExchangeFailureUsesNewerToken(t *testing.T) {
 	})
 }
 
+func TestDelayed401AfterRotationBlocksRefusedTokenReinstatement(t *testing.T) {
+	account := syntheticServiceAccount(t)
+	synctest.Test(t, func(t *testing.T) {
+		refuseA := make(chan struct{})
+		releaseFlight3 := make(chan struct{})
+		var calls atomic.Int32
+		client, err := fcm.NewClient(account, fcm.WithHTTPClient(&http.Client{
+			Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if r.URL.Host == "oauth2.googleapis.com" {
+					switch calls.Add(1) {
+					case 1:
+						return tokenReply("tok-A"), nil
+					case 2:
+						return tokenReply("tok-B"), nil
+					case 3:
+						<-releaseFlight3
+						return tokenReply("tok-A"), nil
+					default:
+						return tokenReply("tok-C"), nil
+					}
+				}
+				if r.Header.Get("Authorization") == "Bearer tok-A" {
+					<-refuseA
+					return &http.Response{
+						StatusCode: http.StatusUnauthorized,
+						Body:       io.NopCloser(strings.NewReader(`{"error":{"code":401,"message":"revoked"}}`)),
+					}, nil
+				}
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Body:       io.NopCloser(strings.NewReader(`{"name":"messages/ok"}`)),
+				}, nil
+			}),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// Send starts with tok-A and blocks at FCM.
+		sent := make(chan error, 1)
+		go func() {
+			_, err := client.Send(t.Context(), fcm.NewMessage().Token("dev"))
+			sent <- err
+		}()
+		synctest.Wait()
+
+		// Cache rotates to tok-B after tok-A expires.
+		time.Sleep(time.Hour)
+		if got, err := client.AccessToken(t.Context()); err != nil || got != "tok-B" {
+			t.Fatalf("rotation AccessToken = (%q, %v), want tok-B", got, err)
+		}
+
+		// tok-B expires and a new exchange (call 3) starts before tok-A's 401 arrives.
+		time.Sleep(time.Hour)
+		waiterGot := make(chan string, 1)
+		waiterErr := make(chan error, 1)
+		go func() {
+			tok, err := client.AccessToken(t.Context())
+			waiterGot <- tok
+			waiterErr <- err
+		}()
+		synctest.Wait()
+
+		// Delayed 401 for tok-A arrives while call 3 is still in flight.
+		close(refuseA)
+		synctest.Wait()
+
+		// Call 3 returns the refused tok-A; it must not reinstate tok-A or hand it to waiters.
+		close(releaseFlight3)
+		if err := <-sent; err != nil {
+			t.Errorf("send after delayed 401: %v", err)
+		}
+		if err := <-waiterErr; err != nil {
+			t.Errorf("waiter err = %v", err)
+		}
+		if got := <-waiterGot; got != "tok-C" {
+			t.Errorf("waiter got %q, want tok-C (must not receive refused tok-A)", got)
+		}
+		if got, err := client.AccessToken(t.Context()); err != nil || got != "tok-C" {
+			t.Errorf("cached token = (%q, %v), want tok-C", got, err)
+		}
+	})
+}
+
 func tokenReply(token string) *http.Response {
 	return &http.Response{
 		StatusCode: http.StatusOK,
@@ -1405,6 +1489,18 @@ func TestRetryAfterStrictDatesRFC850AndPostResponseClock(t *testing.T) {
 	check("Wednesday, 01-Jan-76 00:00:00 GMT", true, dur50y)
 	check("Friday, 02-Jan-76 00:00:00 GMT", true, 0)
 	check("Thursday, 02-Jan-76 00:00:00 GMT", false, 0)
+	// At 2076-01-01, two-digit year 26 on 01-Jan is exactly +50y (2126, Tuesday),
+	// crossing into the next century.
+	now2076 := time.Date(2076, 1, 1, 0, 0, 0, 0, time.UTC)
+	target2126 := time.Date(2126, 1, 1, 0, 0, 0, 0, time.UTC)
+	se2076 := fcm.SendErrorFromReply(429, fcm.HTTPResponse{
+		Status:  429,
+		Headers: http.Header{"Retry-After": []string{"Tuesday, 01-Jan-26 00:00:00 GMT"}},
+		Body:    []byte(`{"error":{"message":"Quota exceeded."}}`),
+	}, uint64(now2076.Unix()))
+	if got, ok := se2076.RetryAfter(); !ok || got != target2126.Sub(now2076) {
+		t.Errorf("RFC 850 exact +50y across century = (%v, %v), want (%v, true)", got, ok, target2126.Sub(now2076))
+	}
 	// At 2090-01-01, two-digit year 10 resolves to 2110 (+20y), not 2010.
 	now2090 := time.Date(2090, 1, 1, 0, 0, 0, 0, time.UTC)
 	target2110 := time.Date(2110, 1, 1, 0, 0, 0, 0, time.UTC)

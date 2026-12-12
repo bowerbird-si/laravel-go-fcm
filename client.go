@@ -471,7 +471,7 @@ func (c *Client) AccessToken(ctx context.Context) (string, error) {
 			cache.mu.Unlock()
 			return "", ConnectionError(unreachableMessage(err))
 		}
-		token, err, stale := flight.token, flight.err, flight.gen != cache.gen
+		token, err, stale := flight.token, flight.err, flight.gen != cache.gen || flight.superseded
 		cache.mu.Unlock()
 		if !stale {
 			return token, copyTokenExchangeError(err)
@@ -491,10 +491,15 @@ func (c *Client) fetchToken(ctx context.Context, flight *tokenExchange, now uint
 	cache := &c.tokens
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
-	flight.token, flight.err = token, err
+	if err == nil && flight.isRefused(token) {
+		flight.superseded = true
+	} else {
+		flight.token, flight.err = token, err
+	}
+	flight.clearRefused()
 	if cache.flight == flight {
 		cache.flight = nil
-		if err == nil && cache.gen == flight.gen {
+		if err == nil && cache.gen == flight.gen && !flight.superseded {
 			if cache.entry != nil {
 				clear(cache.entry.token)
 			}
@@ -998,10 +1003,11 @@ func parseRFC850Date(raw string, nowUnix uint64) (uint64, bool) {
 	}
 	yy := int(rest[7]-'0')*10 + int(rest[8]-'0')
 	now := time.Unix(int64(min(nowUnix, math.MaxInt64)), 0).UTC()
-	year := (now.Year()/100)*100 + yy
-	if year < now.Year()-50 {
-		year += 100
-	} else if year > now.Year()+50 {
+	cutoff := now.AddDate(50, 0, 0)
+	// RFC 9110 §5.6.7: pick the largest year with the same last two digits
+	// whose timestamp is at most 50 years in the future.
+	year := (cutoff.Year()/100)*100 + yy
+	if year > cutoff.Year() {
 		year -= 100
 	}
 	parseYear := func(y int) (time.Time, bool) {
@@ -1015,15 +1021,12 @@ func parseRFC850Date(raw string, nowUnix uint64) (uint64, bool) {
 		}
 		return t, true
 	}
-	// RFC 9110 §5.6.7: a two-digit year appearing more than 50 years in the
-	// future represents the most recent year in the past with those digits.
-	cutoff := now.AddDate(50, 0, 0)
 	t, ok := parseYear(year)
 	if ok && t.After(cutoff) {
 		t, ok = parseYear(year - 100)
 	}
 	if !ok {
-		if year == now.Year()+50 {
+		if year == cutoff.Year() {
 			t, ok = parseYear(year - 100)
 			if ok && !t.AddDate(100, 0, 0).After(cutoff) {
 				return 0, false

@@ -478,6 +478,15 @@ func TestRedactionCatchesLineSeparatorsAndScientificNumbers(t *testing.T) {
 	if strings.Contains(string(stdRawHTML), "u003ctok") {
 		t.Fatalf("standard json.Marshal(raw JSON Message()) leaked HTML-escaped secret: %s", stdRawHTML)
 	}
+	// Preserved whitespace (\n) followed by a JSON token (true) becomes \ntrue when JSON-marshaled.
+	seBoundary := fcm.SendErrorFromReply(400, fcm.HTTPResponse{
+		Status: 400,
+		Body:   []byte("{\"flag\":\ntrue}"),
+	}, frozenUnix).Without("ntrue")
+	stdBoundary, _ := json.Marshal(seBoundary.Message())
+	if strings.Contains(string(stdBoundary), "ntrue") {
+		t.Fatalf("standard json.Marshal(Message()) leaked whitespace-boundary escape secret: %s", stdBoundary)
+	}
 
 	// Scientific notation 1e12 renders as fixed-decimal 1000000000000 in encoding/json.
 	const bigTok = "1000000000000"

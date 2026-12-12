@@ -683,7 +683,7 @@ func quietJSONText(text string, secrets []string) (string, bool) {
 
 	out := b.String()
 	for _, s := range secrets {
-		if strings.Contains(out, s) {
+		if spells(out, s) {
 			return "", false
 		}
 	}
