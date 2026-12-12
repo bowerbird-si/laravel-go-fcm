@@ -1213,6 +1213,145 @@ func TestLateTokenExchangeCannotReinstateRefusedToken(t *testing.T) {
 	})
 }
 
+func TestConcurrent401sShareOneRefreshExchange(t *testing.T) {
+	account := syntheticServiceAccount(t)
+	synctest.Test(t, func(t *testing.T) {
+		release401 := make(chan struct{})
+		releaseRefresh := make(chan struct{})
+		var tokenCalls atomic.Int32
+		var first401s atomic.Int32
+		client, err := fcm.NewClient(account, fcm.WithHTTPClient(&http.Client{
+			Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if r.URL.Host == "oauth2.googleapis.com" {
+					switch tokenCalls.Add(1) {
+					case 1:
+						return tokenReply("tok-initial"), nil
+					case 2:
+						<-releaseRefresh
+						return tokenReply("tok-refreshed"), nil
+					default:
+						return tokenReply("tok-extra"), nil
+					}
+				}
+				if r.Header.Get("Authorization") == "Bearer tok-initial" {
+					first401s.Add(1)
+					<-release401
+					return &http.Response{
+						StatusCode: http.StatusUnauthorized,
+						Body:       io.NopCloser(strings.NewReader(`{"error":{"code":401,"message":"revoked"}}`)),
+					}, nil
+				}
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Body:       io.NopCloser(strings.NewReader(`{"name":"messages/ok"}`)),
+				}, nil
+			}),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// Warm the cache so both callers start with tok-initial.
+		if got, err := client.AccessToken(t.Context()); err != nil || got != "tok-initial" {
+			t.Fatalf("warm AccessToken = (%q, %v), want tok-initial", got, err)
+		}
+
+		const senders = 4
+		errs := make(chan error, senders)
+		for range senders {
+			go func() {
+				_, err := client.Send(t.Context(), fcm.NewMessage().Token("dev"))
+				errs <- err
+			}()
+		}
+		synctest.Wait()
+		if got := first401s.Load(); got != senders {
+			t.Fatalf("in-flight initial sends = %d, want %d", got, senders)
+		}
+
+		// Release all 401s together while holding the single refresh exchange.
+		close(release401)
+		synctest.Wait()
+		close(releaseRefresh)
+		for range senders {
+			if err := <-errs; err != nil {
+				t.Errorf("send after shared 401 refresh: %v", err)
+			}
+		}
+		if got := tokenCalls.Load(); got != 2 {
+			t.Errorf("concurrent 401s made %d token exchanges, want 2 (initial + 1 shared refresh)", got)
+		}
+	})
+}
+
+func TestSupersededExchangeFailureUsesNewerToken(t *testing.T) {
+	account := syntheticServiceAccount(t)
+	synctest.Test(t, func(t *testing.T) {
+		refuse := make(chan struct{})
+		releaseStaleErr := make(chan struct{})
+		var calls atomic.Int32
+		client, err := fcm.NewClient(account, fcm.WithHTTPClient(&http.Client{
+			Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if r.URL.Host == "oauth2.googleapis.com" {
+					switch calls.Add(1) {
+					case 1:
+						return tokenReply("tok-stale"), nil
+					case 2:
+						<-releaseStaleErr
+						return &http.Response{
+							StatusCode: http.StatusServiceUnavailable,
+							Body:       io.NopCloser(strings.NewReader(`{"error":"unavailable"}`)),
+						}, nil
+					default:
+						return tokenReply("tok-fresh"), nil
+					}
+				}
+				if r.Header.Get("Authorization") == "Bearer tok-stale" {
+					<-refuse
+					return &http.Response{
+						StatusCode: http.StatusUnauthorized,
+						Body:       io.NopCloser(strings.NewReader(`{"error":{"code":401,"message":"revoked"}}`)),
+					}, nil
+				}
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Body:       io.NopCloser(strings.NewReader(`{"name":"messages/ok"}`)),
+				}, nil
+			}),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		sent := make(chan error, 1)
+		go func() {
+			_, err := client.Send(t.Context(), fcm.NewMessage().Token("dev"))
+			sent <- err
+		}()
+		synctest.Wait()
+
+		// Advance past expiry so a second caller starts an exchange in the old generation.
+		time.Sleep(time.Hour)
+		waiterDone := make(chan struct{})
+		go func() {
+			defer close(waiterDone)
+			if got, err := client.AccessToken(t.Context()); err != nil || got != "tok-fresh" {
+				t.Errorf("waiter on superseded failing exchange = (%q, %v), want tok-fresh", got, err)
+			}
+		}()
+		synctest.Wait()
+
+		// The 401 advances the generation and caches tok-fresh.
+		close(refuse)
+		if err := <-sent; err != nil {
+			t.Errorf("send after refresh: %v", err)
+		}
+		// Now the superseded exchange fails with 503; its waiter must pick up tok-fresh.
+		close(releaseStaleErr)
+		<-waiterDone
+	})
+}
+
 func tokenReply(token string) *http.Response {
 	return &http.Response{
 		StatusCode: http.StatusOK,
@@ -1257,6 +1396,26 @@ func TestRetryAfterStrictDatesRFC850AndPostResponseClock(t *testing.T) {
 	check("Thursday, 01-Jan-26 00:02:00 GMT", true, 120*time.Second)
 	check("Thu Jan  1 00:02:00 2026", true, 120*time.Second)
 	check("Thu Jan 01 00:02:00 2026", true, 120*time.Second)
+	// RFC 9110 §5.6.7 relative 50-year cutoff for RFC 850 two-digit years.
+	// At frozenUnix (2026-01-01 00:00:00Z):
+	// - 2076-01-01 (exactly +50y, Wednesday) stays in 2076.
+	// - 02-Jan-76 is >50y in the future so it resolves to 1976 (Friday, past -> 0s).
+	// - Thursday 02-Jan-76 (2076's weekday) is rejected because 1976-01-02 was Friday.
+	dur50y := time.Date(2076, 1, 1, 0, 0, 0, 0, time.UTC).Sub(time.Unix(frozenUnix, 0).UTC())
+	check("Wednesday, 01-Jan-76 00:00:00 GMT", true, dur50y)
+	check("Friday, 02-Jan-76 00:00:00 GMT", true, 0)
+	check("Thursday, 02-Jan-76 00:00:00 GMT", false, 0)
+	// At 2090-01-01, two-digit year 10 resolves to 2110 (+20y), not 2010.
+	now2090 := time.Date(2090, 1, 1, 0, 0, 0, 0, time.UTC)
+	target2110 := time.Date(2110, 1, 1, 0, 0, 0, 0, time.UTC)
+	se2090 := fcm.SendErrorFromReply(429, fcm.HTTPResponse{
+		Status:  429,
+		Headers: http.Header{"Retry-After": []string{target2110.Format("Monday, 02-Jan-06 15:04:05 GMT")}},
+		Body:    []byte(`{"error":{"message":"Quota exceeded."}}`),
+	}, uint64(now2090.Unix()))
+	if got, ok := se2090.RetryAfter(); !ok || got != target2110.Sub(now2090) {
+		t.Errorf("RFC 850 year-10 at 2090 = (%v, %v), want (%v, true)", got, ok, target2110.Sub(now2090))
+	}
 	// Delivery computes RetryAfter from post-response clock, not pre-auth clock.
 	now := atomic.Int64{}
 	now.Store(frozenUnix)

@@ -116,16 +116,17 @@ func (c *tokenCache) cached(now uint64) (string, bool) {
 	return "", false
 }
 
-// invalidate bumps the cache generation so in-flight exchanges started before
-// a refusal cannot reinstate the refused token, and clears any matching entry
-// using a constant-time comparison.
+// invalidate clears any cached entry matching token using a constant-time
+// comparison and advances the cache generation only when the refused token
+// was the active entry, so concurrent 401s for the same token share one
+// refresh exchange and late 401s cannot disturb a newer token.
 func (c *tokenCache) invalidate(token string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.gen++
 	if c.entry != nil && subtle.ConstantTimeCompare(c.entry.token, []byte(token)) == 1 {
 		clear(c.entry.token)
 		c.entry = nil
+		c.gen++
 	}
 }
 
@@ -267,10 +268,9 @@ func isBearerToken(token string) bool {
 // sanitizePeerText redacts secrets, replaces control characters and Unicode
 // line separators with spaces, and truncates to 300 runes.
 func sanitizePeerText(text string, secrets []string) string {
-	for _, secret := range normalizeSecrets(secrets) {
-		if strings.Contains(text, secret) {
-			text = strings.ReplaceAll(text, secret, redactedToken)
-		}
+	ordered := normalizeSecrets(secrets)
+	for _, secret := range ordered {
+		text = hush(text, secret)
 	}
 	var b strings.Builder
 	count := 0
@@ -285,5 +285,11 @@ func sanitizePeerText(text string, secrets []string) string {
 		}
 		count++
 	}
-	return b.String()
+	out := b.String()
+	for _, secret := range ordered {
+		if spells(out, secret) {
+			return redactedToken
+		}
+	}
+	return out
 }

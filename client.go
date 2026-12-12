@@ -473,7 +473,7 @@ func (c *Client) AccessToken(ctx context.Context) (string, error) {
 		}
 		token, err, stale := flight.token, flight.err, flight.gen != cache.gen
 		cache.mu.Unlock()
-		if err != nil || !stale {
+		if !stale {
 			return token, copyTokenExchangeError(err)
 		}
 		// Invalidation superseded this exchange. Use the new cache entry or
@@ -945,7 +945,7 @@ func parseRetryAfter(raw string, nowUnix uint64) (time.Duration, bool) {
 		}
 		return time.Duration(secs) * time.Second, true
 	}
-	then, ok := parseHTTPDate(trimmed)
+	then, ok := parseHTTPDate(trimmed, nowUnix)
 	if !ok {
 		return 0, false
 	}
@@ -973,11 +973,11 @@ func isASCIIDigits(s string) bool {
 
 // parseHTTPDate strictly parses RFC 9110 HTTP-date formats (IMF-fixdate,
 // obsolete RFC 850, and ANSI C asctime), verifying GMT timezone (where
-// applicable), exact weekday match, and year range 1970..9999.
-func parseHTTPDate(raw string) (uint64, bool) {
+// applicable), exact weekday match, and year range 1970..9999. Two-digit
+// RFC 850 years are resolved relative to nowUnix per RFC 9110 §5.6.7.
+func parseHTTPDate(raw string, nowUnix uint64) (uint64, bool) {
 	for _, layout := range []string{
 		http.TimeFormat,
-		"Monday, 02-Jan-06 15:04:05 GMT",
 		time.ANSIC,
 		"Mon Jan 02 15:04:05 2006", // asctime also permits a zero-padded day.
 	} {
@@ -986,7 +986,54 @@ func parseHTTPDate(raw string) (uint64, bool) {
 			return uint64(t.Unix()), true
 		}
 	}
-	return 0, false
+	return parseRFC850Date(raw, nowUnix)
+}
+
+func parseRFC850Date(raw string, nowUnix uint64) (uint64, bool) {
+	weekday, rest, ok := strings.Cut(raw, ", ")
+	if !ok || len(rest) != len("02-Jan-06 15:04:05 GMT") ||
+		rest[2] != '-' || rest[6] != '-' || rest[9] != ' ' ||
+		rest[18:] != " GMT" || !isASCIIDigits(rest[7:9]) {
+		return 0, false
+	}
+	yy := int(rest[7]-'0')*10 + int(rest[8]-'0')
+	now := time.Unix(int64(min(nowUnix, math.MaxInt64)), 0).UTC()
+	year := (now.Year()/100)*100 + yy
+	if year < now.Year()-50 {
+		year += 100
+	} else if year > now.Year()+50 {
+		year -= 100
+	}
+	parseYear := func(y int) (time.Time, bool) {
+		if y < 1970 || y > 9999 {
+			return time.Time{}, false
+		}
+		expanded := fmt.Sprintf("%s, %s%04d%s", weekday, rest[:7], y, rest[9:])
+		t, err := time.Parse("Monday, 02-Jan-2006 15:04:05 GMT", expanded)
+		if err != nil || t.UTC().Format("Monday, 02-Jan-06 15:04:05 GMT") != raw {
+			return time.Time{}, false
+		}
+		return t, true
+	}
+	// RFC 9110 §5.6.7: a two-digit year appearing more than 50 years in the
+	// future represents the most recent year in the past with those digits.
+	cutoff := now.AddDate(50, 0, 0)
+	t, ok := parseYear(year)
+	if ok && t.After(cutoff) {
+		t, ok = parseYear(year - 100)
+	}
+	if !ok {
+		if year == now.Year()+50 {
+			t, ok = parseYear(year - 100)
+			if ok && !t.AddDate(100, 0, 0).After(cutoff) {
+				return 0, false
+			}
+		}
+		if !ok {
+			return 0, false
+		}
+	}
+	return uint64(t.Unix()), true
 }
 
 // formEncode percent-encodes value per RFC 3986 unreserved characters, matching

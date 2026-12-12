@@ -355,8 +355,12 @@ func (e *SendError) redactInPlace(secrets []string) {
 	} else {
 		msg := e.message
 		for _, secret := range ordered {
-			if strings.Contains(msg, secret) {
-				msg = strings.ReplaceAll(msg, secret, redactedToken)
+			msg = hush(msg, secret)
+		}
+		for _, secret := range ordered {
+			if spells(msg, secret) {
+				msg = redactedToken
+				break
 			}
 		}
 		e.message = msg
@@ -727,7 +731,7 @@ func quietJSONString(written string, secrets []string) (string, bool) {
 	}
 	matched := false
 	for _, s := range secrets {
-		if strings.Contains(decoded, s) {
+		if spells(decoded, s) {
 			matched = true
 			break
 		}

@@ -462,6 +462,22 @@ func TestRedactionCatchesLineSeparatorsAndScientificNumbers(t *testing.T) {
 	if strings.Contains(string(stdHTML), "u003ctok") {
 		t.Fatalf("standard json.Marshal(Errors()) leaked HTML-escaped secret: %s", stdHTML)
 	}
+	seMsgHTML := fcm.SendErrorFromReply(400, fcm.HTTPResponse{
+		Status: 400,
+		Body:   []byte(`{"error":{"message":"<tok"}}`),
+	}, frozenUnix).Without("u003ctok")
+	stdMsgHTML, _ := json.Marshal(seMsgHTML.Message())
+	if strings.Contains(string(stdMsgHTML), "u003ctok") {
+		t.Fatalf("standard json.Marshal(Message()) leaked HTML-escaped secret: %s", stdMsgHTML)
+	}
+	seRawHTML := fcm.SendErrorFromReply(400, fcm.HTTPResponse{
+		Status: 400,
+		Body:   []byte(`{"raw":"<tok"}`),
+	}, frozenUnix).Without("u003ctok")
+	stdRawHTML, _ := json.Marshal(seRawHTML.Message())
+	if strings.Contains(string(stdRawHTML), "u003ctok") {
+		t.Fatalf("standard json.Marshal(raw JSON Message()) leaked HTML-escaped secret: %s", stdRawHTML)
+	}
 
 	// Scientific notation 1e12 renders as fixed-decimal 1000000000000 in encoding/json.
 	const bigTok = "1000000000000"
