@@ -1251,11 +1251,12 @@ func TestRetryAfterStrictDatesRFC850AndPostResponseClock(t *testing.T) {
 	check("+30", false, 0)
 	check("\u00a030", false, 0)
 	check("Thu, 01 Jan 2026 00:02:00.1 GMT", false, 0)
-	check("Thu Jan 01 00:02:00 2026", false, 0)
+	check("Thu Jan 1 00:02:00 2026", false, 0)
 	check("  30\t", true, 30*time.Second)
 	// Valid IMF-fixdate, RFC 850, and ANSI C HTTP dates supported.
 	check("Thursday, 01-Jan-26 00:02:00 GMT", true, 120*time.Second)
 	check("Thu Jan  1 00:02:00 2026", true, 120*time.Second)
+	check("Thu Jan 01 00:02:00 2026", true, 120*time.Second)
 	// Delivery computes RetryAfter from post-response clock, not pre-auth clock.
 	now := atomic.Int64{}
 	now.Store(frozenUnix)

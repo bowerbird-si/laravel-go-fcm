@@ -975,7 +975,12 @@ func isASCIIDigits(s string) bool {
 // obsolete RFC 850, and ANSI C asctime), verifying GMT timezone (where
 // applicable), exact weekday match, and year range 1970..9999.
 func parseHTTPDate(raw string) (uint64, bool) {
-	for _, layout := range []string{http.TimeFormat, "Monday, 02-Jan-06 15:04:05 GMT", time.ANSIC} {
+	for _, layout := range []string{
+		http.TimeFormat,
+		"Monday, 02-Jan-06 15:04:05 GMT",
+		time.ANSIC,
+		"Mon Jan 02 15:04:05 2006", // asctime also permits a zero-padded day.
+	} {
 		t, err := time.Parse(layout, raw)
 		if err == nil && t.UTC().Format(layout) == raw && t.Year() >= 1970 {
 			return uint64(t.Unix()), true
