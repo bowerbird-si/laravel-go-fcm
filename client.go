@@ -503,6 +503,8 @@ func (c *Client) fetchToken(ctx context.Context, flight *tokenExchange, now uint
 			if cache.entry != nil {
 				clear(cache.entry.token)
 			}
+			clear(cache.invalidated)
+			cache.invalidated = nil
 			cache.entry = &cachedToken{token: []byte(token), expiresAt: expiresAt}
 		}
 	}

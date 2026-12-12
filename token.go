@@ -89,10 +89,11 @@ type cachedToken struct {
 }
 
 type tokenCache struct {
-	mu     sync.Mutex
-	gen    uint64
-	entry  *cachedToken
-	flight *tokenExchange
+	mu          sync.Mutex
+	gen         uint64
+	entry       *cachedToken
+	invalidated []byte
+	flight      *tokenExchange
 }
 
 // tokenExchange belongs to one cache generation. Its state is guarded by
@@ -147,10 +148,16 @@ func (c *tokenCache) invalidate(token string) {
 	if c.entry != nil && subtle.ConstantTimeCompare(c.entry.token, []byte(token)) == 1 {
 		clear(c.entry.token)
 		c.entry = nil
+		clear(c.invalidated)
+		c.invalidated = []byte(token)
 		c.gen++
 		return
 	}
-	if c.entry != nil && c.flight != nil && !c.flight.isRefused(token) {
+	if c.entry == nil && len(c.invalidated) > 0 && subtle.ConstantTimeCompare(c.invalidated, []byte(token)) == 1 {
+		// Duplicate 401 for the token whose invalidation already cleared the cache.
+		return
+	}
+	if c.flight != nil && !c.flight.isRefused(token) {
 		c.flight.refused = append(c.flight.refused, []byte(token))
 	}
 }

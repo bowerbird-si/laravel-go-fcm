@@ -1436,6 +1436,92 @@ func TestDelayed401AfterRotationBlocksRefusedTokenReinstatement(t *testing.T) {
 	})
 }
 
+func TestDelayed401DuringDifferentTokenRefreshBlocksReinstatement(t *testing.T) {
+	account := syntheticServiceAccount(t)
+	synctest.Test(t, func(t *testing.T) {
+		refuseA := make(chan struct{})
+		refuseB := make(chan struct{})
+		releaseBRefresh := make(chan struct{})
+		var calls atomic.Int32
+		client, err := fcm.NewClient(account, fcm.WithHTTPClient(&http.Client{
+			Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if r.URL.Host == "oauth2.googleapis.com" {
+					switch calls.Add(1) {
+					case 1:
+						return tokenReply("tok-A"), nil
+					case 2:
+						return tokenReply("tok-B"), nil
+					case 3:
+						<-releaseBRefresh
+						return tokenReply("tok-A"), nil
+					default:
+						return tokenReply("tok-C"), nil
+					}
+				}
+				switch r.Header.Get("Authorization") {
+				case "Bearer tok-A":
+					<-refuseA
+					return &http.Response{
+						StatusCode: http.StatusUnauthorized,
+						Body:       io.NopCloser(strings.NewReader(`{"error":{"code":401,"message":"revoked"}}`)),
+					}, nil
+				case "Bearer tok-B":
+					<-refuseB
+					return &http.Response{
+						StatusCode: http.StatusUnauthorized,
+						Body:       io.NopCloser(strings.NewReader(`{"error":{"code":401,"message":"revoked"}}`)),
+					}, nil
+				default:
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body:       io.NopCloser(strings.NewReader(`{"name":"messages/ok"}`)),
+					}, nil
+				}
+			}),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// Send 1 uses tok-A and blocks at FCM.
+		sentA := make(chan error, 1)
+		go func() {
+			_, err := client.Send(t.Context(), fcm.NewMessage().Token("dev-a"))
+			sentA <- err
+		}()
+		synctest.Wait()
+
+		// Cache rotates to tok-B; Send 2 uses tok-B and blocks at FCM.
+		time.Sleep(time.Hour)
+		sentB := make(chan error, 1)
+		go func() {
+			_, err := client.Send(t.Context(), fcm.NewMessage().Token("dev-b"))
+			sentB <- err
+		}()
+		synctest.Wait()
+
+		// Send 2 gets 401 for tok-B, clearing the cache and starting refresh call 3.
+		close(refuseB)
+		synctest.Wait()
+
+		// Delayed 401 for tok-A arrives while tok-B's refresh (call 3) is still in flight.
+		close(refuseA)
+		synctest.Wait()
+
+		// Call 3 returns refused tok-A; it must not reinstate tok-A or hand it to callers.
+		close(releaseBRefresh)
+		if err := <-sentA; err != nil {
+			t.Errorf("send A after refresh: %v", err)
+		}
+		if err := <-sentB; err != nil {
+			t.Errorf("send B after refresh: %v", err)
+		}
+		if got, err := client.AccessToken(t.Context()); err != nil || got != "tok-C" {
+			t.Errorf("cached token = (%q, %v), want tok-C", got, err)
+		}
+	})
+}
+
 func tokenReply(token string) *http.Response {
 	return &http.Response{
 		StatusCode: http.StatusOK,
