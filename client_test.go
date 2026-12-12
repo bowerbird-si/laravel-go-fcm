@@ -20,6 +20,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/bowerbird-si/laravel-go-fcm"
@@ -989,77 +990,233 @@ func TestTransientOAuthFailureIsNotPermanent(t *testing.T) {
 	})
 }
 
+func TestConcurrentAccessTokenSharesExchange(t *testing.T) {
+	account := syntheticServiceAccount(t)
+	synctest.Test(t, func(t *testing.T) {
+		release := make(chan struct{})
+		var exchanges atomic.Int32
+		client, err := fcm.NewClient(account, fcm.WithHTTPClient(&http.Client{
+			Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				exchanges.Add(1)
+				select {
+				case <-r.Context().Done():
+					return nil, r.Context().Err()
+				case <-release:
+					return tokenReply("tok-shared"), nil
+				}
+			}),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		leader, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		leaderErr := make(chan error, 1)
+		go func() {
+			_, err := client.AccessToken(leader)
+			leaderErr <- err
+		}()
+		synctest.Wait()
+
+		const followers = 8
+		for range followers {
+			go func() {
+				got, err := client.AccessToken(t.Context())
+				if err != nil || got != "tok-shared" {
+					t.Errorf("shared exchange = (%q, %v), want tok-shared", got, err)
+				}
+			}()
+		}
+		waiter, cancelWaiter := context.WithTimeout(t.Context(), time.Second)
+		defer cancelWaiter()
+		waiterErr := make(chan error, 1)
+		go func() {
+			_, err := client.AccessToken(waiter)
+			waiterErr <- err
+		}()
+		synctest.Wait()
+
+		cancel()
+		if err := <-leaderErr; !errors.Is(err, fcm.ErrConnectionFailed) {
+			t.Errorf("canceled caller = %v, want connection failure", err)
+		}
+		if err := <-waiterErr; !errors.Is(err, fcm.ErrConnectionFailed) {
+			t.Errorf("timed-out caller = %v, want connection failure", err)
+		}
+		close(release)
+		synctest.Wait()
+		if got := exchanges.Load(); got != 1 {
+			t.Errorf("concurrent cold-cache callers made %d exchanges, want 1", got)
+		}
+	})
+}
+
+func TestAccessTokenSharesFailureAndCanRetry(t *testing.T) {
+	account := syntheticServiceAccount(t)
+	synctest.Test(t, func(t *testing.T) {
+		release := make(chan struct{})
+		var exchanges atomic.Int32
+		client, err := fcm.NewClient(account, fcm.WithHTTPClient(&http.Client{
+			Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+				if exchanges.Add(1) == 1 {
+					<-release
+					return &http.Response{
+						StatusCode: http.StatusServiceUnavailable,
+						Body:       io.NopCloser(strings.NewReader(`{"error":"unavailable"}`)),
+					}, nil
+				}
+				return tokenReply("tok-retry"), nil
+			}),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		results := make(chan error, 2)
+		for range 2 {
+			go func() {
+				_, err := client.AccessToken(t.Context())
+				results <- err
+			}()
+		}
+		synctest.Wait()
+		close(release)
+
+		var first, second *fcm.TokenRequestError
+		if err := <-results; !errors.As(err, &first) || first.Status != http.StatusServiceUnavailable {
+			t.Fatalf("first exchange error = %v, want token endpoint 503", err)
+		}
+		if err := <-results; !errors.As(err, &second) || second.Status != http.StatusServiceUnavailable {
+			t.Fatalf("second exchange error = %v, want token endpoint 503", err)
+		}
+		if first == second {
+			t.Error("callers received the same mutable error")
+		}
+		if got, err := client.AccessToken(t.Context()); err != nil || got != "tok-retry" {
+			t.Errorf("retry = (%q, %v), want tok-retry", got, err)
+		}
+		if got := exchanges.Load(); got != 2 {
+			t.Errorf("made %d exchanges, want one shared failure and one retry", got)
+		}
+	})
+}
+
+func TestAccessTokenCancelsExchangeWhenLastCallerLeaves(t *testing.T) {
+	account := syntheticServiceAccount(t)
+	synctest.Test(t, func(t *testing.T) {
+		var exchanges atomic.Int32
+		canceled := make(chan struct{})
+		client, err := fcm.NewClient(account, fcm.WithHTTPClient(&http.Client{
+			Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if exchanges.Add(1) == 1 {
+					<-r.Context().Done()
+					close(canceled)
+					// Even a transport that returns a reply after cancellation
+					// must not populate the cache with an abandoned result.
+					return tokenReply("tok-abandoned"), nil
+				}
+				return tokenReply("tok-next"), nil
+			}),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		done := make(chan error, 1)
+		go func() {
+			_, err := client.AccessToken(ctx)
+			done <- err
+		}()
+		synctest.Wait()
+		cancel()
+		if err := <-done; !errors.Is(err, fcm.ErrConnectionFailed) {
+			t.Errorf("canceled caller = %v, want connection failure", err)
+		}
+		synctest.Wait()
+		select {
+		case <-canceled:
+		default:
+			t.Fatal("abandoned exchange was not canceled")
+		}
+		if got, err := client.AccessToken(t.Context()); err != nil || got != "tok-next" {
+			t.Errorf("next exchange = (%q, %v), want tok-next", got, err)
+		}
+	})
+}
+
 func TestLateTokenExchangeCannotReinstateRefusedToken(t *testing.T) {
-	t.Parallel()
-	slowStarted := make(chan struct{})
-	releaseSlow := make(chan struct{})
-	var tokCall atomic.Int32
-	var seenAuthsMu sync.Mutex
-	var seenAuths []string
+	account := syntheticServiceAccount(t)
+	synctest.Test(t, func(t *testing.T) {
+		refuse := make(chan struct{})
+		releaseStale := make(chan struct{})
+		var calls atomic.Int32
+		client, err := fcm.NewClient(account, fcm.WithHTTPClient(&http.Client{
+			Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if r.URL.Host == "oauth2.googleapis.com" {
+					switch calls.Add(1) {
+					case 1:
+						return tokenReply("tok-stale"), nil
+					case 2:
+						<-releaseStale
+						return tokenReply("tok-stale"), nil
+					default:
+						return tokenReply("tok-fresh"), nil
+					}
+				}
+				if r.Header.Get("Authorization") == "Bearer tok-stale" {
+					<-refuse
+					return &http.Response{
+						StatusCode: http.StatusUnauthorized,
+						Body:       io.NopCloser(strings.NewReader(`{"error":{"code":401,"message":"revoked"}}`)),
+					}, nil
+				}
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Body:       io.NopCloser(strings.NewReader(`{"name":"messages/ok"}`)),
+				}, nil
+			}),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
 
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/token" {
-			n := tokCall.Add(1)
-			switch n {
-			case 1:
-				close(slowStarted)
-				<-releaseSlow
-				_, _ = w.Write([]byte(`{"access_token":"tok-stale","expires_in":3600}`))
-			case 2:
-				_, _ = w.Write([]byte(`{"access_token":"tok-stale","expires_in":3600}`))
-			default:
-				_, _ = w.Write([]byte(`{"access_token":"tok-fresh","expires_in":3600}`))
+		sent := make(chan error, 1)
+		go func() {
+			_, err := client.Send(t.Context(), fcm.NewMessage().Token("dev"))
+			sent <- err
+		}()
+		synctest.Wait()
+		time.Sleep(time.Hour)
+		refreshed := make(chan struct{})
+		go func() {
+			defer close(refreshed)
+			if got, err := client.AccessToken(t.Context()); err != nil || got != "tok-fresh" {
+				t.Errorf("superseded exchange = (%q, %v), want tok-fresh", got, err)
 			}
-			return
+		}()
+		synctest.Wait()
+
+		// The refused send advances the generation and refreshes independently
+		// of the older exchange. Its result must win even if it finishes first.
+		close(refuse)
+		if err := <-sent; err != nil {
+			t.Errorf("send after refresh: %v", err)
 		}
-		auth := r.Header.Get("Authorization")
-		seenAuthsMu.Lock()
-		seenAuths = append(seenAuths, auth)
-		seenAuthsMu.Unlock()
-		if auth == "Bearer tok-stale" {
-			w.WriteHeader(http.StatusUnauthorized)
-			_, _ = w.Write([]byte(`{"error":{"code":401,"message":"revoked"}}`))
-			return
+		close(releaseStale)
+		<-refreshed
+		if got, err := client.AccessToken(t.Context()); err != nil || got != "tok-fresh" {
+			t.Errorf("cached token = (%q, %v), want tok-fresh", got, err)
 		}
-		_, _ = w.Write([]byte(`{"name":"projects/conformance-synthetic-project/messages/ok"}`))
-	}))
-	defer srv.Close()
+	})
+}
 
-	c, err := fcm.NewClient(syntheticServiceAccount(t), fcm.WithFCMEndpoint(srv.URL+"/v1"), fcm.WithTokenEndpoint(srv.URL+"/token"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Goroutine 1 starts an AccessToken exchange that stalls at the token endpoint.
-	type tokResult struct {
-		tok string
-		err error
-	}
-	doneSlow := make(chan tokResult, 1)
-	go func() {
-		tok, err := c.AccessToken(context.Background())
-		doneSlow <- tokResult{tok: tok, err: err}
-	}()
-	<-slowStarted
-
-	// Goroutine 2 runs Send: gets tok-stale (call 2), FCM 401s, invalidates (bumping gen),
-	// gets tok-fresh (call 3), and caches tok-fresh.
-	if _, err := c.Send(context.Background(), fcm.NewMessage().Token("dev")); err != nil {
-		t.Fatalf("second send failed: %v", err)
-	}
-
-	// Unblock slow call 1 (returning tok-stale): generation check prevents
-	// overwriting tok-fresh AND returns tok-fresh rather than the refused token.
-	close(releaseSlow)
-	slowRes := <-doneSlow
-	if slowRes.err != nil || slowRes.tok != "tok-fresh" {
-		t.Fatalf("stalled AccessToken = (%q, %v), want tok-fresh", slowRes.tok, slowRes.err)
-	}
-
-	// Subsequent AccessToken must still return tok-fresh, never tok-stale.
-	got, err := c.AccessToken(context.Background())
-	if err != nil || got != "tok-fresh" {
-		t.Fatalf("cached token after late exchange = (%q, %v), want tok-fresh", got, err)
+func tokenReply(token string) *http.Response {
+	return &http.Response{
+		StatusCode: http.StatusOK,
+		Body:       io.NopCloser(strings.NewReader(`{"access_token":"` + token + `","expires_in":3600}`)),
 	}
 }
 
@@ -1092,6 +1249,10 @@ func TestRetryAfterStrictDatesRFC850AndPostResponseClock(t *testing.T) {
 	check("1_000", false, 0)
 	check("0x10", false, 0)
 	check("+30", false, 0)
+	check("\u00a030", false, 0)
+	check("Thu, 01 Jan 2026 00:02:00.1 GMT", false, 0)
+	check("Thu Jan 01 00:02:00 2026", false, 0)
+	check("  30\t", true, 30*time.Second)
 	// Valid IMF-fixdate, RFC 850, and ANSI C HTTP dates supported.
 	check("Thursday, 01-Jan-26 00:02:00 GMT", true, 120*time.Second)
 	check("Thu Jan  1 00:02:00 2026", true, 120*time.Second)

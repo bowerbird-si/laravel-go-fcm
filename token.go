@@ -1,6 +1,7 @@
 package fcm
 
 import (
+	"context"
 	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
@@ -88,41 +89,31 @@ type cachedToken struct {
 }
 
 type tokenCache struct {
-	mu    sync.Mutex
-	gen   uint64
-	entry *cachedToken
+	mu     sync.Mutex
+	gen    uint64
+	entry  *cachedToken
+	flight *tokenExchange
 }
 
-func (c *tokenCache) get(now uint64) (string, uint64, bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.entry == nil {
-		return "", c.gen, false
-	}
+// tokenExchange belongs to one cache generation. Its state is guarded by
+// tokenCache.mu. Closing done publishes the result to all waiting callers.
+type tokenExchange struct {
+	gen     uint64
+	waiters int
+	cancel  context.CancelFunc
+	done    chan struct{}
+	token   string
+	err     error
+}
+
+// cached returns the current token before its refresh window. The caller
+// holds mu.
+func (c *tokenCache) cached(now uint64) (string, bool) {
 	margin := uint64(RefreshMargin.Seconds())
-	if saturatingAddUint64(now, margin) < c.entry.expiresAt {
-		return string(c.entry.token), c.gen, true
+	if c.entry != nil && saturatingAddUint64(now, margin) < c.entry.expiresAt {
+		return string(c.entry.token), true
 	}
-	return "", c.gen, false
-}
-
-// setIfGen stores token only if no invalidation occurred since expectedGen was
-// observed, preventing an in-flight token exchange from reinstating a refused token.
-// It returns true when token was stored, or false when the generation changed.
-func (c *tokenCache) setIfGen(expectedGen uint64, token string, expiresAt uint64) bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.gen != expectedGen {
-		return false
-	}
-	if c.entry != nil {
-		clear(c.entry.token)
-	}
-	c.entry = &cachedToken{
-		token:     []byte(token),
-		expiresAt: expiresAt,
-	}
-	return true
+	return "", false
 }
 
 // invalidate bumps the cache generation so in-flight exchanges started before
@@ -135,6 +126,27 @@ func (c *tokenCache) invalidate(token string) {
 	if c.entry != nil && subtle.ConstantTimeCompare(c.entry.token, []byte(token)) == 1 {
 		clear(c.entry.token)
 		c.entry = nil
+	}
+}
+
+// copyTokenExchangeError gives each caller its own copy of an error with
+// exported fields, as a request made by that caller alone would.
+func copyTokenExchangeError(err error) error {
+	switch e := err.(type) {
+	case *CredentialsError:
+		cp := *e
+		return &cp
+	case *EndpointError:
+		cp := *e
+		return &cp
+	case *ResponseError:
+		cp := *e
+		return &cp
+	case *TokenRequestError:
+		cp := *e
+		return &cp
+	default:
+		return err
 	}
 }
 

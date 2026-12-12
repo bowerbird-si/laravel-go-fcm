@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-12
+
+### Fixed
+
+- Concurrent callers share one OAuth2 token exchange per cache generation. A caller can cancel its
+  wait without interrupting other callers.
+- Reject non-HTTP whitespace and noncanonical date forms, including fractional seconds, in
+  `Retry-After` headers.
+
+### Changed
+
+- Document how to log structs containing device routes with `slog.JSONHandler` while keeping the
+  JSON encoding Laravel uses for queued delivery.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added

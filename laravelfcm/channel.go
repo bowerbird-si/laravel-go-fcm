@@ -40,7 +40,10 @@ type Notifiable interface {
 //
 // Its zero value skips the FCM channel for that recipient. Use [OneToken] or
 // [Tokens] to construct a non-empty route. DeviceTokens round-trips through
-// JSON for queued notifications.
+// JSON for queued notifications. Log it directly as a slog attribute, or give
+// the enclosing type a [slog.LogValuer] that includes DeviceTokens as a group
+// attribute with slog.Any. Passing the enclosing struct to slog.JSONHandler
+// without a LogValuer can expose tokens through JSON marshaling.
 type DeviceTokens struct {
 	encoded string
 }

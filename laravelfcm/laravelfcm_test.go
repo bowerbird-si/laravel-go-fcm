@@ -533,6 +533,18 @@ func TestServiceSendAllMixedSendersPreservesOrderAndProjectIsolation(t *testing.
 	}
 }
 
+type deliveryLog struct {
+	Project string
+	Route   laravelfcm.DeviceTokens
+}
+
+func (d deliveryLog) LogValue() slog.Value {
+	return slog.GroupValue(
+		slog.String("project", d.Project),
+		slog.Any("route", d.Route),
+	)
+}
+
 func TestConfigJSONAndDeviceTokensDebugRedaction(t *testing.T) {
 	t.Parallel()
 	const secret = "URL_CREDENTIAL_SECRET_999"
@@ -573,6 +585,13 @@ func TestConfigJSONAndDeviceTokensDebugRedaction(t *testing.T) {
 			t.Errorf("DeviceTokens formatting/logging leaked token: %s", out)
 		}
 	}
+	slogBuf.Reset()
+	slog.New(slog.NewJSONHandler(&slogBuf, nil)).
+		Info("FCM delivery", "delivery", deliveryLog{Project: "test-project", Route: dt})
+	if !strings.Contains(slogBuf.String(), `"route":"fcm(2 tokens)"`) || strings.Contains(slogBuf.String(), rawTok) {
+		t.Error("the delivery log did not summarize the nested route")
+	}
+
 	queueJSON, err := json.Marshal(dt)
 	if err != nil {
 		t.Fatalf("Marshal DeviceTokens: %v", err)

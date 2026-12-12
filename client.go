@@ -421,51 +421,108 @@ func (c *Client) SendAll(ctx context.Context, messages []Message) (MulticastSend
 }
 
 // AccessToken returns a cached OAuth2 access token or exchanges a newly signed
-// JWT assertion at the token endpoint.
+// JWT assertion at the token endpoint. Concurrent callers share the exchange
+// for the current cache generation. A caller can stop waiting through its
+// context. The exchange is canceled when its last waiter leaves.
 func (c *Client) AccessToken(ctx context.Context) (string, error) {
-	for attempt := range 2 {
+	cache := &c.tokens
+	for {
 		now := c.nowUnix()
-		tok, gen, ok := c.tokens.get(now)
-		if ok {
-			return tok, nil
+		cache.mu.Lock()
+		if token, ok := cache.cached(now); ok {
+			cache.mu.Unlock()
+			return token, nil
 		}
-
-		assertion, err := signAssertion(c.credentials, c.endpoints.Token(), now)
-		if err != nil {
-			return "", err
-		}
-		formBody := "grant_type=" + formEncode(jwtGrantType) + "&assertion=" + formEncode(assertion)
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoints.Token(), strings.NewReader(formBody))
-		if err != nil {
+		if ctx == nil {
+			cache.mu.Unlock()
 			return "", &EndpointError{Reason: "it is not a URL"}
 		}
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		req.Header.Set("Cache-Control", "no-store")
-
-		resp, err := c.doBounded(req)
-		if err != nil {
-			failure := ConnectionError(unreachableMessage(err)).Without(assertion)
-			return "", failure
+		if err := ctx.Err(); err != nil {
+			cache.mu.Unlock()
+			return "", ConnectionError(unreachableMessage(err))
 		}
 
-		token, expiresIn, err := readTokenReply(resp.Status, resp.Body, []string{assertion})
-		if err != nil {
-			return "", err
+		flight := cache.flight
+		if flight == nil || flight.gen != cache.gen {
+			// Keep the initiating caller's values. Waiters manage cancellation
+			// together, independent of any one caller's deadline.
+			exchangeCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+			flight = &tokenExchange{gen: cache.gen, cancel: cancel, done: make(chan struct{})}
+			cache.flight = flight
+			go c.fetchToken(exchangeCtx, flight, now)
 		}
-		if c.tokens.setIfGen(gen, token, saturatingAddUint64(c.nowUnix(), expiresIn)) {
-			return token, nil
+		flight.waiters++
+		cache.mu.Unlock()
+
+		select {
+		case <-ctx.Done():
+		case <-flight.done:
 		}
-		// Cache generation changed mid-flight (an invalidation raced with this
-		// exchange). If a newer token is already cached, return it instead of
-		// the potentially refused token; otherwise retry once.
-		if fresh, _, ok := c.tokens.get(c.nowUnix()); ok {
-			return fresh, nil
+
+		cache.mu.Lock()
+		flight.waiters--
+		if flight.waiters == 0 {
+			if cache.flight == flight {
+				cache.flight = nil
+			}
+			flight.cancel()
 		}
-		if attempt == 1 {
-			return token, nil
+		if err := ctx.Err(); err != nil {
+			cache.mu.Unlock()
+			return "", ConnectionError(unreachableMessage(err))
+		}
+		token, err, stale := flight.token, flight.err, flight.gen != cache.gen
+		cache.mu.Unlock()
+		if err != nil || !stale {
+			return token, copyTokenExchangeError(err)
+		}
+		// Invalidation superseded this exchange. Use the new cache entry or
+		// join the exchange for its generation.
+	}
+}
+
+func (c *Client) fetchToken(ctx context.Context, flight *tokenExchange, now uint64) {
+	defer flight.cancel()
+	token, expiresIn, err := c.exchangeToken(ctx, now)
+	var expiresAt uint64
+	if err == nil {
+		expiresAt = saturatingAddUint64(c.nowUnix(), expiresIn)
+	}
+	cache := &c.tokens
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	flight.token, flight.err = token, err
+	if cache.flight == flight {
+		cache.flight = nil
+		if err == nil && cache.gen == flight.gen {
+			if cache.entry != nil {
+				clear(cache.entry.token)
+			}
+			cache.entry = &cachedToken{token: []byte(token), expiresAt: expiresAt}
 		}
 	}
-	return "", &ResponseError{Peer: "the token endpoint", Reason: "token cache generation changed during refresh"}
+	close(flight.done)
+}
+
+func (c *Client) exchangeToken(ctx context.Context, now uint64) (string, uint64, error) {
+	assertion, err := signAssertion(c.credentials, c.endpoints.Token(), now)
+	if err != nil {
+		return "", 0, err
+	}
+	formBody := "grant_type=" + formEncode(jwtGrantType) + "&assertion=" + formEncode(assertion)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoints.Token(), strings.NewReader(formBody))
+	if err != nil {
+		return "", 0, &EndpointError{Reason: "it is not a URL"}
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Cache-Control", "no-store")
+
+	resp, err := c.doBounded(req)
+	if err != nil {
+		failure := ConnectionError(unreachableMessage(err)).Without(assertion)
+		return "", 0, failure
+	}
+	return readTokenReply(resp.Status, resp.Body, []string{assertion})
 }
 
 type preparedRequest struct {
@@ -877,7 +934,7 @@ func isJSONContentType(reply HTTPResponse) bool {
 // HTTP-date) relative to nowUnix. Unparseable or overflowing values return
 // (0, false).
 func parseRetryAfter(raw string, nowUnix uint64) (time.Duration, bool) {
-	trimmed := strings.TrimSpace(raw)
+	trimmed := strings.Trim(raw, " \t")
 	if trimmed == "" {
 		return 0, false
 	}
@@ -918,38 +975,13 @@ func isASCIIDigits(s string) bool {
 // obsolete RFC 850, and ANSI C asctime), verifying GMT timezone (where
 // applicable), exact weekday match, and year range 1970..9999.
 func parseHTTPDate(raw string) (uint64, bool) {
-	var t time.Time
-	var err error
-	switch {
-	case strings.HasSuffix(raw, " GMT"):
-		if t, err = time.Parse(time.RFC1123, raw); err == nil {
-			if !strings.HasPrefix(raw, t.Weekday().String()[:3]+", ") {
-				return 0, false
-			}
-		} else if t, err = time.Parse(time.RFC850, raw); err == nil {
-			if !strings.HasPrefix(raw, t.Weekday().String()+", ") {
-				return 0, false
-			}
-		} else {
-			return 0, false
-		}
-	default:
-		if t, err = time.Parse(time.ANSIC, raw); err != nil {
-			return 0, false
-		}
-		if !strings.HasPrefix(raw, t.Weekday().String()[:3]+" ") {
-			return 0, false
+	for _, layout := range []string{http.TimeFormat, "Monday, 02-Jan-06 15:04:05 GMT", time.ANSIC} {
+		t, err := time.Parse(layout, raw)
+		if err == nil && t.UTC().Format(layout) == raw && t.Year() >= 1970 {
+			return uint64(t.Unix()), true
 		}
 	}
-	t = t.UTC()
-	if t.Year() < 1970 || t.Year() > 9999 {
-		return 0, false
-	}
-	unix := t.Unix()
-	if unix < 0 {
-		return 0, false
-	}
-	return uint64(unix), true
+	return 0, false
 }
 
 // formEncode percent-encodes value per RFC 3986 unreserved characters, matching
