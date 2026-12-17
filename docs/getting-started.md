@@ -5,7 +5,7 @@ Install `laravel-go-fcm`, build a push notification message, and wire the FCM no
 ## Prerequisites
 
 - Go 1.27 or newer (`go.mod` requires Go 1.27).
-- For Laravel for Go integration: `go.laravel.com` v0.3.0.
+- For Laravel for Go integration: `go.laravel.com` v0.4.0.
 - A Firebase service-account JSON key file (kept outside version control) to send real messages.
 
 ## Installation
