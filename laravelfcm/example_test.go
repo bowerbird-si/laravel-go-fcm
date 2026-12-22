@@ -26,7 +26,7 @@ func (u *exampleUser) FCMTokens() laravelfcm.DeviceTokens {
 
 type accountActivated struct{}
 
-func (accountActivated) Messages(user *exampleUser) (notification.Messages, error) {
+func (accountActivated) Messages(_ context.Context, user *exampleUser) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{
 			fcm.NewMessage().
@@ -61,7 +61,7 @@ func Example() {
 	}
 
 	user := &exampleUser{ID: 42, FCMToken: "a-device-token"}
-	msgs, _ := (accountActivated{}).Messages(user)
+	msgs, _ := (accountActivated{}).Messages(context.Background(), user)
 	fmt.Println(len(opts.Packages), len(msgs.Channels))
 	// Output: 1 1
 }

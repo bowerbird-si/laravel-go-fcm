@@ -29,7 +29,7 @@ In Laravel for Go:
 ```go
 type AccountActivated struct{}
 
-func (AccountActivated) Messages(user *User) (notification.Messages, error) {
+func (AccountActivated) Messages(_ context.Context, user *User) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{
 			fcm.NewMessage().

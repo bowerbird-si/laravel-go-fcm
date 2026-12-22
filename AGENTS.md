@@ -2,7 +2,7 @@
 
 Go port of laravel-notification-channels/fcm: Firebase Cloud Messaging push notifications for Go and Laravel for Go, with a message builder, HTTP v1 client, two notification channels, and a test fake. Community package, not affiliated with Laravel.
 
-This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/2a186f65d569102ea4a8517762e17933a5cb3031/STANDARDS.md)
+This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/6aa6f9934da10a61a5b448ea89f2edb409e0c0c2/STANDARDS.md)
 at the kit commit pinned in `kit.toml`. The skills in `.agents/skills/` teach the workflows; read the
 matching one before you start:
 

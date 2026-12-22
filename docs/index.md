@@ -9,7 +9,7 @@ The module contains three packages:
 | Package | What it provides |
 | --- | --- |
 | `fcm` | Message and notification builders, APNs payload processors, service-account OAuth2 JWT signing and caching, FCM HTTP v1 client, reports, and error classification. Standard library only. |
-| `laravelfcm` | Laravel for Go v0.4.0 package: `FCM_*` configuration, the `"fcm"` and `"fcm-topic"` notification channels, the `NotificationFailed` event, and the application `Service`. |
+| `laravelfcm` | Laravel for Go v0.5.0 package: `FCM_*` configuration, the `"fcm"` and `"fcm-topic"` notification channels, the `NotificationFailed` event, and the application `Service`. |
 | `fcmtest` | Framework-free in-memory fake implementing `fcm.Sender` with scripted token and topic failures and test assertions. |
 
 Install the module with `go get github.com/bowerbird-si/laravel-go-fcm`.

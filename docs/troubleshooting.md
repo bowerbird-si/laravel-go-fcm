@@ -59,5 +59,5 @@ Match `*fcm.SendError` with `errors.Is` or `errors.As`:
 ## Building on 32-bit `GOARCH=386`
 
 - **Symptom:** `GOARCH=386 go test ./...` fails inside `go.laravel.com/pagination`.
-- **Cause:** `go.laravel.com` v0.3.0's `pagination` package contains 64-bit integer constants that overflow 32-bit `int`.
+- **Cause:** `go.laravel.com` v0.5.0's `pagination` package contains 64-bit integer constants that overflow 32-bit `int`.
 - **Fix:** The root `fcm` package and `fcmtest` have zero framework dependencies and build cleanly on `GOARCH=386`: run `GOARCH=386 go test . ./fcmtest`.

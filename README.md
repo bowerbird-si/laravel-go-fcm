@@ -1,7 +1,7 @@
 # laravel-go-fcm
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-fcm/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-fcm/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![Go reference](https://img.shields.io/badge/pkg.go.dev-reference-blue?style=flat&logo=go)](https://pkg.go.dev/github.com/bowerbird-si/laravel-go-fcm) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://oss.bowerbird.si/go-fcm/) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20194%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-fcm/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-fcm/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![Go reference](https://img.shields.io/badge/pkg.go.dev-reference-blue?style=flat&logo=go)](https://pkg.go.dev/github.com/bowerbird-si/laravel-go-fcm) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://oss.bowerbird.si/go-fcm/) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20194%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE) [![Discord](https://img.shields.io/badge/community-Discord-5865F2?style=flat&logo=discord)](https://bowerbird.si/community)
 <!-- /kit:badges -->
 
 Go port of [`laravel-notification-channels/fcm`](https://github.com/laravel-notification-channels/fcm) 6.2.0: Firebase Cloud Messaging push notifications for Go and Laravel for Go, with a fluent message builder, an HTTP v1 client, two notification channels, and an in-memory test fake.
@@ -86,7 +86,7 @@ func (u *User) FCMTokens() laravelfcm.DeviceTokens {
 
 type AccountActivated struct{}
 
-func (AccountActivated) Messages(user *User) (notification.Messages, error) {
+func (AccountActivated) Messages(_ context.Context, user *User) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{
 			fcm.NewMessage().
@@ -173,7 +173,7 @@ Install the module, register `laravelfcm.New()` in `bootstrap/app.go`, and confi
 <!-- kit:compatibility -->
 | Module | Framework | Lowest supported | Latest tested | Go |
 | --- | --- | --- | --- | --- |
-| `github.com/bowerbird-si/laravel-go-fcm` | `go.laravel.com` v0.4.0 | v0.4.0 | v0.4.0 | 1.27 |
+| `github.com/bowerbird-si/laravel-go-fcm` | `go.laravel.com` v0.5.0 | v0.5.0 | v0.5.0 | 1.27 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->

@@ -2,8 +2,8 @@
 # `kit upgrade` updates [kit]; the rest is yours. Reference: the kit's README.
 
 [kit]
-version = "0.3.20"
-commit = "2a186f65d569102ea4a8517762e17933a5cb3031"
+version = "0.3.31"
+commit = "6aa6f9934da10a61a5b448ea89f2edb409e0c0c2"
 
 [package]
 name = "laravel-go-fcm"
@@ -30,7 +30,7 @@ scorecard_badge = false         # true once an OpenSSF Scorecard report is publi
 [ci]
 services = []                   # postgres, redis, mysql: started by `kit ci` in CI
 run_examples = []               # examples to run, not just build
-test_386_exclude = ["./laravelfcm/..."]  # go.laravel.com@v0.3.0/pagination overflows 32-bit int
+test_386_exclude = ["./laravelfcm/..."]  # go.laravel.com@v0.5.0/pagination overflows 32-bit int
 
 [ci.env]
 # TEST_DATABASE_URL = "{postgres_url}"

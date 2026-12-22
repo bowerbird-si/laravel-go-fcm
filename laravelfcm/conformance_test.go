@@ -319,7 +319,7 @@ type singleMessageNotification struct {
 	msg any
 }
 
-func (n singleMessageNotification) Messages(_ any) (notification.Messages, error) {
+func (n singleMessageNotification) Messages(_ context.Context, _ any) (notification.Messages, error) {
 	return notification.Messages{Channels: []any{n.msg}}, nil
 }
 

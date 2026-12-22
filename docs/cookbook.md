@@ -43,7 +43,7 @@ type OrderShipped struct {
 	OrderID string
 }
 
-func (n OrderShipped) Messages(_ *User) (notification.Messages, error) {
+func (n OrderShipped) Messages(_ context.Context, _ *User) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{
 			fcm.NewMessage().
@@ -68,7 +68,7 @@ type ReleaseBroadcast struct {
 	Body  string
 }
 
-func (n ReleaseBroadcast) Messages(_ notification.Routes) (notification.Messages, error) {
+func (n ReleaseBroadcast) Messages(_ context.Context, _ notification.Routes) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{
 			laravelfcm.ToTopic(

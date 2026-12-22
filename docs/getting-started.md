@@ -5,7 +5,7 @@ Install `laravel-go-fcm`, build a push notification message, and wire the FCM no
 ## Prerequisites
 
 - Go 1.27 or newer (`go.mod` requires Go 1.27).
-- For Laravel for Go integration: `go.laravel.com` v0.4.0.
+- For Laravel for Go integration: `go.laravel.com` v0.5.0.
 - A Firebase service-account JSON key file (kept outside version control) to send real messages.
 
 ## Installation
@@ -131,7 +131,7 @@ func (u *User) FCMTokens() laravelfcm.DeviceTokens {
 
 type AccountActivated struct{}
 
-func (AccountActivated) Messages(user *User) (notification.Messages, error) {
+func (AccountActivated) Messages(_ context.Context, user *User) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{
 			fcm.NewMessage().

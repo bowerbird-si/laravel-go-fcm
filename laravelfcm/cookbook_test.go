@@ -29,7 +29,7 @@ type orderShipped struct {
 	Region  string
 }
 
-func (n orderShipped) Messages(_ *multiDeviceUser) (notification.Messages, error) {
+func (n orderShipped) Messages(_ context.Context, _ *multiDeviceUser) (notification.Messages, error) {
 	msg := fcm.NewMessage().
 		Notification(fcm.NewNotification().
 			Title("Order Shipped").
@@ -46,7 +46,7 @@ type releaseBroadcast struct {
 	Body  string
 }
 
-func (n releaseBroadcast) Messages(_ notification.Routes) (notification.Messages, error) {
+func (n releaseBroadcast) Messages(_ context.Context, _ notification.Routes) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{
 			laravelfcm.ToTopic(

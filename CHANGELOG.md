@@ -6,6 +6,53 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+Requires `go.laravel.com` v0.5.0 (was v0.4.0).
+
+### Changed
+
+- **Breaking:** requires `go.laravel.com` v0.5.0 (was v0.4.0).
+- Updated `notification.Notification` examples and tests for Laravel for Go v0.5.0's `Messages(ctx context.Context, notifiable)` signature.
+- Upgraded package kit scaffolding to `kit-v0.3.31`.
+
+### Migration from 0.2
+
+Before, your application's `go.mod` listed:
+
+```go
+require (
+    github.com/bowerbird-si/laravel-go-fcm v0.2.0
+    go.laravel.com v0.4.0
+)
+```
+
+Update both dependencies:
+
+```sh
+go get go.laravel.com@v0.5.0 github.com/bowerbird-si/laravel-go-fcm@v0.3.0
+go mod tidy
+```
+
+After, your `go.mod` should list:
+
+```go
+require (
+    github.com/bowerbird-si/laravel-go-fcm v0.3.0
+    go.laravel.com v0.5.0
+)
+```
+
+Update your `notification.Notification` implementations to accept `context.Context` as the first parameter:
+
+```go
+// Before (go.laravel.com v0.4.0)
+func (n MyNotification) Messages(notifiable any) (notification.Messages, error)
+
+// After (go.laravel.com v0.5.0)
+func (n MyNotification) Messages(ctx context.Context, notifiable any) (notification.Messages, error)
+```
+
 ## [0.2.0] - 2026-12-17
 
 Requires `go.laravel.com` v0.4.0 (was v0.3.0).
