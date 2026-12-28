@@ -6,6 +6,43 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+Requires `go.laravel.com` v0.7.0 (was v0.5.0).
+
+### Changed
+
+- **Breaking:** requires `go.laravel.com` v0.7.0 (was v0.5.0).
+
+### Migration from 0.3
+
+Before, your application's `go.mod` listed:
+
+```go
+require (
+    github.com/bowerbird-si/laravel-go-fcm v0.3.0
+    go.laravel.com v0.5.0
+)
+```
+
+Update both dependencies:
+
+```sh
+go get go.laravel.com@v0.7.0 github.com/bowerbird-si/laravel-go-fcm@v0.4.0
+go mod tidy
+```
+
+After, your `go.mod` should list:
+
+```go
+require (
+    github.com/bowerbird-si/laravel-go-fcm v0.4.0
+    go.laravel.com v0.7.0
+)
+```
+
+No package API changes are needed.
+
 ## [0.3.0] - 2026-12-22
 
 Requires `go.laravel.com` v0.5.0 (was v0.4.0).
